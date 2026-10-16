@@ -3,10 +3,11 @@
 // Éléments TEXTE à créer dans l'éditeur (le chiffre seul ; le libellé « porteurs », « institutions »… est un texte à côté) :
 //   #compteurPorteurs  #compteurInstitutions  #compteurResidents
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
+// 16/10 (Bruno) : #promessesDeCartes = « Promesse de cartes à ce jour : XX cartes » (XX = total des nbResidentsMax des porteurs).
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-12-a';
+const VERSION = '2026-10-16-a';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -27,7 +28,12 @@ $w.onReady(async () => {
       if (!e || typeof e.type !== 'string') { console.warn('[LPC][Accueil] ' + c.id + ' introuvable : compteur non affiché (à créer dans l’éditeur)'); return; }
       try { e.text = formater(r[c.cle]); } catch (err) { console.warn('[LPC][Accueil] ' + c.id + ' : écriture KO', err && err.message); }
     });
-    console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, residents: r.residents });
+    try {
+      const p = $w('#promessesDeCartes');
+      if (p && typeof p.type === 'string') p.text = 'Promesse de cartes à ce jour : ' + formater(r.cartes) + ' cartes';
+      else console.warn('[LPC][Accueil] #promessesDeCartes introuvable : texte non affiché (à créer dans l’éditeur)');
+    } catch (err) { console.warn('[LPC][Accueil] #promessesDeCartes : écriture KO', err && err.message); }
+    console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, residents: r.residents, cartes: r.cartes });
   } catch (e) {
     console.error('[LPC][Accueil] getCompteursPublics KO :', e);
   }
