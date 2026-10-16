@@ -7,9 +7,8 @@ import wixData from 'wix-data';
  *    getOrganisationsPubliques()   { nom, logo } pour chaque organisation, dans un ORDRE ALÉATOIRE à chaque appel
  *
  *  RÈGLES (16/10, Bruno)
- *   - le NOM est affiché pour toutes les organisations ;
- *   - le LOGO n'est renvoyé que si l'organisation a donné son accord (consentement_logo = true) ET qu'un logo existe ;
- *     sinon logo = null, et la page affiche le logo de repli.
+ *   - seules les organisations ayant donné leur accord (consentement_logo = true) sont renvoyées ;
+ *   - le LOGO n'est renvoyé que si l'organisation a uploadé un logo valide ; sinon logo = null et la page affiche l'image par défaut.
  *   - aucun identifiant, aucun e-mail, aucune adresse, aucun autre champ.
  *   - suppressAuth : `Organisations` est en Admin only.
  */
@@ -36,10 +35,10 @@ export const getOrganisationsPubliques = webMethod(Permissions.Anyone, async () 
       .limit(LIMITE)
       .find({ suppressAuth: true })).items;
 
-    const items = melanger(rows)
+    const items = melanger(rows.filter((o) => o.consentement_logo === true))
       .map((o, i) => {
         const nom = String(o.nom || '').trim().slice(0, 120);
-        const logo = o.consentement_logo === true && logoValide(o.logo) ? o.logo.trim() : null;
+        const logo = logoValide(o.logo) ? o.logo.trim() : null;
         return { _id: 'o' + i, nom, logo };             // numéro d'ordre : jamais l'identifiant de l'organisation
       })
       .filter((o) => o.nom);
