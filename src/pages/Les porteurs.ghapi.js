@@ -11,8 +11,8 @@ const VERSION = '2026-10-16-a';
 
 // Logo affiché à la place de la photo (porteur avec consentement mais sans photo).
 // Fichier : Logo-Les-Porteurs-de-Chaleur-rouge-fond-blanc-carré.svg, téléversé dans le Media Manager de Wix.
-// URL à coller ici (wix:image://… ou https://static.wixstatic.com/…). Vide = pas de logo : la photo n'est pas remplacée.
-const LOGO_URL = '';
+// Vide = pas de logo : la photo n'est pas remplacée.
+const LOGO_URL = 'https://static.wixstatic.com/shapes/b5dab0_13575a9d41ec46f9aa54beb6889c15f6.svg';
 const CLASSE_NOM_NOIR = 'lpc-prenom-noir';
 
 const EL = { repeteur: '#mosaique', photo: '#photo', prenom: '#prenom', vide: '#vide' };
