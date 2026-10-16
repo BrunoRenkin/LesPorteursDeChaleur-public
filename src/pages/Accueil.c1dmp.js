@@ -3,11 +3,11 @@
 // Éléments TEXTE à créer dans l'éditeur (le chiffre seul ; le libellé « porteurs », « institutions »… est un texte à côté) :
 //   #compteurPorteurs  #compteurInstitutions  #compteurResidents
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
-// 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
+// 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur des XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-16-b';
+const VERSION = '2026-10-16-c';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -30,7 +30,7 @@ $w.onReady(async () => {
     });
     try {
       const p = $w('#promessesDeCartes');
-      if (p && typeof p.type === 'string') p.text = 'Ensemble, faisons circuler la chaleur ' + formater(r.cartes) + ' cartes promises';
+      if (p && typeof p.type === 'string') p.text = 'Ensemble, faisons circuler la chaleur des ' + formater(r.cartes) + ' cartes promises';
       else console.warn('[LPC][Accueil] #promessesDeCartes introuvable : texte non affiché (à créer dans l’éditeur)');
     } catch (err) { console.warn('[LPC][Accueil] #promessesDeCartes : écriture KO', err && err.message); }
     console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, residents: r.residents, cartes: r.cartes });
