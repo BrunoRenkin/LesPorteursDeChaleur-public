@@ -3,7 +3,7 @@ import wixData from 'wix-data';
 
 /*
  *  backend/porteurs-public.web.js — page PUBLIQUE « Les porteurs » (mosaïque des visages).
- *  version du code : 2026-10-16-b  (-b : compteur « cartes » = somme des nbResidentsMax des porteurs actifs, Bruno 16/10 ; -a : porteurs avec consentement photo sans photo renvoyés, logo affiché)
+ *  version du code : 2026-10-16-c  (-c : cartes = somme des nbResidentsMax des porteurs actifs qui cochent « Écrire », Bruno 16/10 ; -b : compteur cartes ; -a : porteurs avec consentement photo sans photo renvoyés, logo affiché)
  *    getPorteursMosaique()   prénoms des membres Porteur ayant le consentement image (avec leur photo, ou photo = null),
  *                            dans un ORDRE ALÉATOIRE à chaque appel
  *    getCompteursPublics()   (12/10) ENTIERS pour les compteurs de la page d'accueil : porteurs, institutions, résidents, cartes (16/10)
@@ -17,7 +17,10 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Membres` est en Admin only.
  */
 
-const VERSION = '2026-10-16-b';
+const VERSION = '2026-10-16-c';
+
+// Même définition que le back-office : « Écrire une carte » dans les capacités du membre.
+const ecrit = (caps) => asArr(caps).some((c) => c && sansAccents(c.capacite).includes('ecrire'));
 const STATUT = 'porteur';
 const LIMITE = 1000;
 
@@ -77,15 +80,16 @@ export const getPorteursMosaique = webMethod(Permissions.Anyone, async () => {
 export const getCompteursPublics = webMethod(Permissions.Anyone, async () => {
   try {
     const [membres, organisations, residents] = await Promise.all([
-      wixData.query('Membres').include('type').limit(LIMITE).find({ suppressAuth: true }),
+      wixData.query('Membres').include('type', 'capacites').limit(LIMITE).find({ suppressAuth: true }),
       wixData.query('Organisations').limit(LIMITE).find({ suppressAuth: true }),
       wixData.query('Residents').limit(LIMITE).find({ suppressAuth: true }),
     ]);
     const porteursActifs = membres.items.filter((m) => m.actif !== false
       && asArr(m.type).some((t) => t && sansAccents(t.statut) === STATUT));
     const porteurs = porteursActifs.length;
-    // 16/10 (Bruno) : cartes promises = somme des nbResidentsMax de tous les porteurs actifs
-    const cartes = porteursActifs.reduce((n, m) => n + (Number(m.nbResidentsMax) || 0), 0);
+    // 16/10 (Bruno) : cartes promises = somme des nbResidentsMax des porteurs actifs qui cochent « Écrire » (un total renseigné)
+    const cartes = porteursActifs.filter((m) => ecrit(m.capacites))
+      .reduce((n, m) => n + (Number(m.nbResidentsMax) || 0), 0);
     const institutions = organisations.items.length;
     const nbResidents = residents.items.filter((r) => r.actif !== false).length;
     console.log('[LPC][porteurs-public] compteurs · version', VERSION, '·', porteurs, 'porteurs,', institutions, 'institutions,', nbResidents, 'résidents,', cartes, 'cartes');
