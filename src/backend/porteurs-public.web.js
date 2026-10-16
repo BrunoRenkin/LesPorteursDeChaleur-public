@@ -3,8 +3,8 @@ import wixData from 'wix-data';
 
 /*
  *  backend/porteurs-public.web.js — page PUBLIQUE « Les porteurs » (mosaïque des visages).
- *  version du code : 2026-10-02-b  (-b : contrôle strict de la photo en JS, isNotEmpty() laissait passer un membre sans photo)
- *    getPorteursMosaique()   photos + prénoms des membres Porteur ayant une photo ET le consentement image,
+ *  version du code : 2026-10-16-a  (-a : porteurs ayant donné leur consentement photo SANS photo renvoyés, photo = null ; le site affiche alors le logo, Bruno 16/10)
+ *    getPorteursMosaique()   prénoms des membres Porteur ayant le consentement image (avec leur photo, ou photo = null),
  *                            dans un ORDRE ALÉATOIRE à chaque appel
  *    getCompteursPublics()   (12/10) TROIS ENTIERS pour les compteurs de la page d'accueil : porteurs, institutions, résidents
  *                            (aucune donnée personnelle, aucun identifiant)
@@ -17,7 +17,7 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Membres` est en Admin only.
  */
 
-const VERSION = '2026-10-12-a';
+const VERSION = '2026-10-16-a';
 const STATUT = 'porteur';
 const LIMITE = 1000;
 
@@ -38,28 +38,28 @@ export const getPorteursMosaique = webMethod(Permissions.Anyone, async () => {
   try {
     const rows = (await wixData.query('Membres')
       .eq('consentement_photo', true)
-      .isNotEmpty('photo')
       .include('type')
       .limit(LIMITE)
       .find({ suppressAuth: true })).items;
 
-    // Contrôle STRICT en JS : isNotEmpty() n'est pas fiable sur un champ Image (membre sans photo affiché, 02/10).
+    // Contrôle STRICT en JS (02/10) : une photo absente ou invalide n'est pas une photo.
+    // 16/10 (Bruno) : un porteur qui a donné son consentement photo apparaît même sans photo (photo = null) ;
+    // la page affiche alors le logo à la place de la photo.
     const photoValide = (p) => typeof p === 'string' && /^(wix:image:\/\/|wix:\/\/|https?:\/\/)\S{8,}/.test(p.trim());
-    const sansPhoto = rows.filter((r) => r.consentement_photo === true && !photoValide(r.photo));
-    if (sansPhoto.length) {
-      console.log('[LPC][porteurs-public] écartés (photo invalide) :',
-        sansPhoto.map((r) => r._id + ' => ' + JSON.stringify(r.photo)).join(' | '));
-    }
-
-    const porteurs = rows.filter((r) => photoValide(r.photo)
-      && r.consentement_photo === true
+    const porteurs = rows.filter((r) => r.consentement_photo === true
       && asArr(r.type).some((t) => t && sansAccents(t.statut) === STATUT));
+    const sansPhoto = porteurs.filter((r) => !photoValide(r.photo));
+    if (sansPhoto.length) {
+      console.log('[LPC][porteurs-public] consentement sans photo valide (logo affiché) :', sansPhoto.length,
+        sansPhoto.filter((r) => r.photo).map((r) => r._id + ' => ' + JSON.stringify(r.photo)).join(' | '));
+    }
     const items = melanger(porteurs).map((r, i) => ({
       _id: 'p' + i,                                  // numéro d'ordre : jamais l'identifiant du membre
-      photo: r.photo.trim(),
+      photo: photoValide(r.photo) ? r.photo.trim() : null,
       prenom: String(r.prenom || '').trim().slice(0, 60),
     }));
-    console.log('[LPC][porteurs-public] version', VERSION, '· éligibles :', items.length, '/ lus :', rows.length);
+    console.log('[LPC][porteurs-public] version', VERSION, '· éligibles :', items.length,
+      '· avec photo :', items.filter((i) => i.photo).length, '/ lus :', rows.length);
     return { ok: true, items };
   } catch (e) {
     console.error('[LPC][porteurs-public] erreur :', e && e.message);

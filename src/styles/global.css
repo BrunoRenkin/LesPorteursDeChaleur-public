@@ -78,3 +78,8 @@
   font-size: 16px !important;
   font-weight: 400 !important;
 }
+
+/* Mosaïque « Les porteurs » (16/10) : nom en noir pour un porteur affiché avec le logo (sans photo). */
+.lpc-prenom-noir {
+  color: #000000 !important;
+}

@@ -2,11 +2,18 @@
 // Éléments : répéteur #mosaique (grille) contenant l'image #photo et le texte #prenom ;
 // texte #vide (facultatif), affiché seulement s'il n'y a aucune photo.
 // Les données viennent de backend/porteurs-public.web.js : ordre aléatoire à chaque chargement,
-// prénom + photo seulement, membres Porteur avec photo ET consentement image.
+// prénom + photo seulement, membres Porteur ayant le consentement image.
+// 16/10 (Bruno) : sans photo, le LOGO est affiché à la place et le prénom passe en noir (classe lpc-prenom-noir).
 
 import { getPorteursMosaique } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-02-a';
+const VERSION = '2026-10-16-a';
+
+// Logo affiché à la place de la photo (porteur avec consentement mais sans photo).
+// Fichier : Logo-Les-Porteurs-de-Chaleur-rouge-fond-blanc-carré.svg, téléversé dans le Media Manager de Wix.
+// URL à coller ici (wix:image://… ou https://static.wixstatic.com/…). Vide = pas de logo : la photo n'est pas remplacée.
+const LOGO_URL = '';
+const CLASSE_NOM_NOIR = 'lpc-prenom-noir';
 
 const EL = { repeteur: '#mosaique', photo: '#photo', prenom: '#prenom', vide: '#vide' };
 
@@ -23,11 +30,27 @@ $w.onReady(async () => {
   const vide = el(EL.vide);
   if (vide) { try { vide.collapse(); } catch (e) { /* ignore */ } }
 
+  if (!LOGO_URL) console.warn('[LPC][Porteurs] LOGO_URL vide : pas de logo pour les porteurs sans photo');
+
   // Dans onItemReady AVANT d'affecter les données.
   rep.onItemReady(($item, d) => {
-    try { $item(EL.photo).src = d.photo; $item(EL.photo).alt = d.prenom ? 'Porteur de chaleur : ' + d.prenom : 'Porteur de chaleur'; }
+    const avecPhoto = !!d.photo;
+    try {
+      if (avecPhoto || LOGO_URL) {
+        $item(EL.photo).src = avecPhoto ? d.photo : LOGO_URL;
+        $item(EL.photo).alt = d.prenom ? 'Porteur de chaleur : ' + d.prenom : 'Porteur de chaleur';
+      }
+    }
     catch (e) { console.error('[LPC][Porteurs] image :', e && e.message); }
-    try { $item(EL.prenom).text = d.prenom || ''; }
+    try {
+      const nom = $item(EL.prenom);
+      nom.text = d.prenom || '';
+      // Le nom passe en noir quand c'est le logo (classe posée par le code, les styles inline ne sont pas rendus).
+      if (nom.customClassList) {
+        if (avecPhoto) nom.customClassList.remove(CLASSE_NOM_NOIR);
+        else nom.customClassList.add(CLASSE_NOM_NOIR);
+      }
+    }
     catch (e) { /* #prenom absent : mosaïque sans nom */ }
   });
 
