@@ -1,6 +1,5 @@
 // Code de PAGE — « Accueillir des Porteurs Création » (création de compte, profil Accueillant).
 // Copie de la page de création Porteur (zbme9) : seuls DESTINATION et les libellés de console changent.
-// seuls les textes de l'éditeur et DESTINATION changent).
 //
 // Parcours (décision de Bruno, 19/10) : pas d'e-mail de validation. register() -> statut ACTIVE ->
 // connexion -> redirection vers le formulaire existant (F1), qui est « Membres uniquement » et
