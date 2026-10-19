@@ -13,7 +13,7 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-a';
+const VERSION = '2026-10-19-b';
 const DESTINATION = '/accueillir-des-porteur-de-chaleur';   // F2 (Accueillant)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
@@ -44,6 +44,7 @@ $w.onReady(() => {
   // Si Wix recharge quand même, l'onReady suivant voit le membre connecté et redirige.
   safe('redirection après connexion', () => authentication.onLogin(() => {
     console.log('[LPC][Creation-Accueillant] connexion détectée (popup native)');
+    attente(true);   // loader jusqu'à la redirection
     allerAuFormulaire();
   }));
   safe('préparation', preparer);
@@ -79,11 +80,12 @@ async function creer() {
   if (conf && String(conf.value || '') !== mdp) return message('Les deux mots de passe ne sont pas identiques.');
   if (consent && !consent.checked) return message('Veuillez accepter la politique de confidentialité pour créer votre compte.');
 
+  debut = Date.now();
   attente(true);
   try {
     const res = await authentication.register(email, mdp);
     const statut = res && res.status;
-    console.log('[LPC][Creation-Accueillant] register -> statut :', statut);   // jamais l'e-mail ni le mot de passe
+    chrono('register terminé (statut ' + statut + ')');
     if (statut === 'PENDING') {
       attente(false);
       message('Votre compte a bien été créé. Il doit être approuvé avant que vous puissiez vous connecter.', true);
@@ -95,6 +97,7 @@ async function creer() {
     if (!connecte) {
       console.log('[LPC][Creation-Accueillant] register n’a pas connecté le membre : login()');
       await authentication.login(email, mdp);
+      chrono('login terminé');
     }
     console.log('[LPC][Creation-Accueillant] compte créé et connecté, redirection vers', DESTINATION);
     allerAuFormulaire();
@@ -110,7 +113,7 @@ async function creer() {
 function attente(on) {
   enCours = on;
   const loader = un(EL.loader);
-  if (loader) { if (on) afficherComplet(loader); else effacer(loader); }
+  if (loader) { if (on) { afficherComplet(loader); try { if (loader.scrollTo) loader.scrollTo(); } catch (e) { /* ignoré */ } } else effacer(loader); }   // le loader reste affiché jusqu'à la redirection
   const bouton = un(EL.bouton);
   if (!bouton) return;
   try {
@@ -189,7 +192,14 @@ function messageEchec(brut) {
 let redirige = false;
 /** Une seule redirection vers le formulaire, quelle que soit l'origine (création, connexion, popup native). */
 function allerAuFormulaire() {
+  if (debut) chrono('redirection lancée');
   if (redirige) return;
   redirige = true;
   wixLocation.to(DESTINATION);
+}
+
+let debut = 0;
+/** Mesure du temps écoulé depuis le clic (pour savoir où le temps se perd). */
+function chrono(etape) {
+  console.log('[LPC][Creation-Accueillant] +' + (Date.now() - debut) + ' ms : ' + etape);
 }
