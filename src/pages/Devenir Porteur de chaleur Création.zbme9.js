@@ -14,7 +14,7 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-e';
+const VERSION = '2026-10-19-f';
 const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
@@ -38,9 +38,15 @@ $w.onReady(() => {
   console.log('[LPC][Creation] version du code : ' + VERSION + ' · chemin : ' + wixLocation.path.join('/'));
   // Déjà connecté : rien à créer, on va au formulaire
   try {
-    if (authentication.loggedIn()) { console.log('[LPC][Creation] déjà connecté, redirection'); wixLocation.to(DESTINATION); return; }
+    if (authentication.loggedIn()) { console.log('[LPC][Creation] déjà connecté, redirection'); allerAuFormulaire(); return; }
   } catch (e) { console.error('[LPC][Creation] loggedIn KO:', e); }
 
+  // Connexion par la popup native (lien de la page) : la page n'est pas rechargée, on redirige ici.
+  // Si Wix recharge quand même, l'onReady suivant voit le membre connecté et redirige.
+  safe('redirection après connexion', () => authentication.onLogin(() => {
+    console.log('[LPC][Creation] connexion détectée (popup native)');
+    allerAuFormulaire();
+  }));
   safe('préparation', preparer);
 });
 
@@ -92,7 +98,7 @@ async function creer() {
       await authentication.login(email, mdp);
     }
     console.log('[LPC][Creation] compte créé et connecté, redirection vers', DESTINATION);
-    wixLocation.to(DESTINATION);
+    allerAuFormulaire();
   } catch (e) {
     const brut = [e && e.name, e && e.code, e && e.message].filter(Boolean).join(' | ');
     console.error('[LPC][Creation] création KO :', brut || erreurTxt(e));   // ni e-mail ni mot de passe
@@ -179,4 +185,12 @@ function messageEchec(brut) {
     return 'Ce mot de passe n’est pas accepté. Choisissez-en un plus long ou plus complexe.';
   }
   return 'La création du compte n’a pas abouti. Si vous avez fermé le test de sécurité, recommencez. Sinon, un compte existe peut-être déjà avec cette adresse : connectez-vous ou utilisez « mot de passe oublié ».';
+}
+
+let redirige = false;
+/** Une seule redirection vers le formulaire, quelle que soit l'origine (création, connexion, popup native). */
+function allerAuFormulaire() {
+  if (redirige) return;
+  redirige = true;
+  wixLocation.to(DESTINATION);
 }
