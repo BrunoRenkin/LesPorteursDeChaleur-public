@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-a (copie de test : connexion sur la page, #boxFormulaire)');
+  console.log('[LPC][F1] version du code : 2026-10-19-b (copie de test : connexion sur la page, #boxFormulaire)');
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -81,7 +81,18 @@ $w.onReady(async () => {
     safe('bloc de connexion', preparerConnexion);
     return;
   }
-  safe('affichage du formulaire', () => { const form = trouve(['#boxFormulaire']); if (form) form.show(); });
+  await demarrerFormulaire();
+});
+
+let formulaireDemarre = false;
+
+/** Formulaire F1 pour un membre connecté. Appelé au chargement (membre déjà connecté) ou juste
+ *  après la connexion sur la page (Wix ne recharge pas toujours la page : 19/10). */
+async function demarrerFormulaire() {
+  if (formulaireDemarre) return;
+  formulaireDemarre = true;
+  safe('repli du bloc de connexion', () => effacer(trouve(CONNEXION.bloc)));
+  safe('affichage du formulaire', () => afficherComplet(trouve(['#boxFormulaire'])));
   afficherEmailConnecte();   // sans await : ne retarde pas le formulaire
 
   // 1 - fiche Membres LPC liee
@@ -299,7 +310,7 @@ $w.onReady(async () => {
       bouton.enable();
     }
   });
-});
+}
 
 // ─── nombre de résidents ─────────────────────────────────────────────────
 // ---------- Connexion sur la page (F1 publique) ----------
@@ -308,7 +319,7 @@ const CONNEXION = {
   bloc: ['#boxConnexion'],
   titre: ['#titreConnexion'],
   sousTitre: ['#sousTitreConnexion'],
-  email: ['#loginEmail'],
+  email: ['#Email', '#loginEmail'],   // renommé #Email le 19/10 (autosuggestion du navigateur) ; ancien ID en repli
   motDePasse: ['#loginMotDePasse'],
   bouton: ['#boutonConnexion'],
   erreur: ['#loginErreur'],
@@ -333,19 +344,37 @@ function montrerErreurConnexion(msg) {
   err.show();
 }
 
+function etatElement(nom, e) {
+  return e ? nom + ': hidden=' + e.hidden + ' collapsed=' + e.collapsed + ' texte=' + JSON.stringify(String(e.text || '').slice(0, 30)) : nom + ': ABSENT';
+}
+
+/** Pose un texte et rend l'élément visible (déplié ET affiché : un texte replié dans l'éditeur ne
+ *  s'affiche pas avec show() seul). */
+function poserTexte(e, texte) {
+  if (!e) return;
+  try { e.text = texte; } catch (err) { console.warn('[LPC][F1] texte non posé :', err); }
+  afficherComplet(e);
+}
+
 function preparerConnexion() {
-  const form = trouve(['#boxFormulaire']);
-  if (form) form.hide();
+  effacer(trouve(['#boxFormulaire']));
   const bloc = trouve(CONNEXION.bloc);
-  if (bloc) bloc.show();
+  afficherComplet(bloc);
   const titre = trouve(CONNEXION.titre);
-  if (titre) titre.text = TITRE_CONNEXION;
   const sousTitre = trouve(CONNEXION.sousTitre);
-  if (sousTitre) sousTitre.text = SOUS_TITRE_CONNEXION;
+  poserTexte(titre, TITRE_CONNEXION);
+  poserTexte(sousTitre, SOUS_TITRE_CONNEXION);
   const err = trouve(CONNEXION.erreur);
-  if (err) err.hide();
+  if (err) effacer(err);
+  // Saisie de l'e-mail : type « email » pour l'autocomplétion du navigateur
+  const champ = trouve(CONNEXION.email);
+  if (champ) { try { champ.inputType = 'email'; } catch (e) { /* ignoré */ } }
+  console.log('[LPC][F1] connexion | ' + etatElement('bloc', bloc) + ' | ' + etatElement('titre', titre) + ' | ' + etatElement('sousTitre', sousTitre)
+    + ' | email: ' + (champ ? '#' + champ.id + ' inputType=' + champ.inputType : 'ABSENT'));
   const bouton = trouve(CONNEXION.bouton);
   if (bouton) bouton.onClick(connecter);
+  const mdp = trouve(CONNEXION.motDePasse);
+  if (mdp && typeof mdp.onKeyPress === 'function') mdp.onKeyPress((ev) => { if (ev.key === 'Enter') connecter(); });
 }
 
 async function connecter() {
@@ -359,7 +388,11 @@ async function connecter() {
   }
   try {
     await authentication.login(email, mdp);
-    // Connecte : Wix recharge la page, et onReady reprend avec un membre connecté.
+    // Connecté : Wix ne recharge pas toujours la page (19/10) ; on démarre le formulaire sur place.
+    // Si Wix recharge quand même, onReady repart proprement.
+    console.log('[LPC][F1] connexion réussie, démarrage du formulaire');
+    if (champMdp) champMdp.value = '';
+    demarrerFormulaire().catch((e2) => console.error('[LPC][F1] démarrage du formulaire KO:', e2));
   } catch (e) {
     // Ne jamais journaliser l'e-mail ni le mot de passe.
     console.error('[LPC][F1] connexion KO');
@@ -599,7 +632,7 @@ function checkIds() {
 // ─── e-mail (lecture seule, ajout du 26/09) ──────────────────────────────
 // Champ de saisie FACULTATIF #email : e-mail de connexion affiché DÉSACTIVÉ, jamais envoyé.
 // Il ne se change que par l'Espace Membres Wix (il identifie la fiche Membres et le compte).
-const EMAIL_IDS = ['#input1', '#email', '#email1', '#Email', '#emailMembre'];
+const EMAIL_IDS = ['#input1', '#email', '#email1', '#emailMembre'];   // #Email = champ de connexion (19/10), à ne pas griser
 function champEmail() {
   for (const id of EMAIL_IDS) {
     try { const e = $w(id); if (e && typeof e.type === 'string') return e; } catch (err) { /* suivant */ }
