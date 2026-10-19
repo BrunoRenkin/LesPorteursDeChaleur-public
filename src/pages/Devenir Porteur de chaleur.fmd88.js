@@ -67,8 +67,9 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-a (ID de la section globale ; traces photo ; #btnorganisation replié)');
+  console.log('[LPC][F1] version du code : 2026-10-19-b (ID de la section globale ; traces photo ; #btnorganisation replié)');
   const t0 = Date.now();   // mesure des temps de chargement (19/10)
+  chargement(true);   // loader FACULTATIF #loaderChargement affiché pendant la synchro et la lecture des données (19/10)
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -192,6 +193,7 @@ $w.onReady(async () => {
     if (up && typeof up.onChange === 'function') up.onChange(() => tracer('fichier-choisi', 'info', infoFichier()));
   });
 
+  chargement(false);   // formulaire prêt : loader facultatif retiré
   // 3 + 4 — validation, enregistrement, redirection
   const bouton = elementBouton();
   if (!bouton) {
@@ -587,4 +589,16 @@ function erreurTxt(e) {
 }
 function tracer(etape, niveau, detail) {
   try { Promise.resolve(tracerClient({ page: 'f1', etape, niveau, detail })).catch(() => {}); } catch (e) { /* ignoré */ }
+}
+
+/** Loader de chargement FACULTATIF : image animée #loaderChargement à placer en haut du formulaire dans l'éditeur.
+ *  Absent de la page : sans effet. */
+function chargement(on) {
+  let el = null;
+  try { const e = $w('#loaderChargement'); if (e && typeof e.show === 'function') el = e; } catch (err) { /* absent */ }
+  if (!el) return;
+  try {
+    if (on) { if (el.expand) el.expand(); el.show(); }
+    else { if (el.collapse) el.collapse(); el.hide(); }
+  } catch (err) { /* ignoré */ }
 }

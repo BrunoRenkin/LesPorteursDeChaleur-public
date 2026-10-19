@@ -41,8 +41,9 @@ const PAGE_MERCI = '/accueillir-les-porteurs-mes-residents';
 const SOUHAITS_OBLIGATOIRES = true;   // >= 1 case cochee exigee
 
 $w.onReady(async () => {
-  console.log('[LPC][F2] version du code : 2026-10-19-a (organismeAdresse ; logo de l’organisation + consentement)');
+  console.log('[LPC][F2] version du code : 2026-10-19-b (organismeAdresse ; logo de l’organisation + consentement)');
   const t0 = Date.now();   // mesure des temps de chargement (19/10)
+  chargement(true);   // loader FACULTATIF #loaderChargement affiché pendant la synchro et la lecture des données (19/10)
   console.log('[LPC][F2] champs obligatoires', { souhaits: SOUHAITS_OBLIGATOIRES });
   // Masquer l'erreur AVANT tout appel réseau (sinon elle reste visible si la suite échoue)
   safe('masquage erreur', hideErr);
@@ -132,6 +133,7 @@ $w.onReady(async () => {
     });
   });
 
+  chargement(false);   // formulaire prêt : loader facultatif retiré
   // 3 + 4 — validation, enregistrement, redirection
   const bouton = elementBouton();
   if (!bouton) {
@@ -434,4 +436,16 @@ async function afficherEmailConnecte() {
   } catch (err) {
     console.error('[LPC][F2] lecture de l’e-mail KO :', err);
   }
+}
+
+/** Loader de chargement FACULTATIF : image animée #loaderChargement à placer en haut du formulaire dans l'éditeur.
+ *  Absent de la page : sans effet. */
+function chargement(on) {
+  let el = null;
+  try { const e = $w('#loaderChargement'); if (e && typeof e.show === 'function') el = e; } catch (err) { /* absent */ }
+  if (!el) return;
+  try {
+    if (on) { if (el.expand) el.expand(); el.show(); }
+    else { if (el.collapse) el.collapse(); el.hide(); }
+  } catch (err) { /* ignoré */ }
 }
