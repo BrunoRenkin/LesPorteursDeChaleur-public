@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-b (copie de test : connexion sur la page, #boxFormulaire)');
+  console.log('[LPC][F1] version du code : 2026-10-19-c (copie de test : connexion sur la page, #boxFormulaire)');
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -323,6 +323,7 @@ const CONNEXION = {
   motDePasse: ['#loginMotDePasse'],
   bouton: ['#boutonConnexion'],
   erreur: ['#loginErreur'],
+  captcha: ['#captcha1'],
 };
 const TITRE_CONNEXION = 'Devenir porteur de chaleur';          // à remplacer par le texte validé
 const SOUS_TITRE_CONNEXION = 'Connectez-vous pour continuer.';  // idem
@@ -386,6 +387,15 @@ async function connecter() {
     montrerErreurConnexion('Renseignez votre e-mail et votre mot de passe.');
     return;
   }
+  // Captcha (#captcha1, 19/10) : la connexion est refusée tant que le test n'est pas passé.
+  // Barrière côté navigateur seulement : authentication.login() est appelé par la page, un contrôle
+  // du jeton côté serveur n'est pas possible ici.
+  const captcha = premier(CONNEXION.captcha);
+  console.log('[LPC][F1] captcha', captcha ? '#' + captcha.id + ' jeton=' + Boolean(captcha.token) : 'ABSENT');
+  if (captcha && !captcha.token) {
+    montrerErreurConnexion('Veuillez valider le test de sécurité avant de vous connecter.');
+    return;
+  }
   try {
     await authentication.login(email, mdp);
     // Connecté : Wix ne recharge pas toujours la page (19/10) ; on démarre le formulaire sur place.
@@ -397,6 +407,7 @@ async function connecter() {
     // Ne jamais journaliser l'e-mail ni le mot de passe.
     console.error('[LPC][F1] connexion KO');
     if (champMdp) champMdp.value = '';
+    try { if (captcha && typeof captcha.reset === 'function') captcha.reset(); } catch (e2) { /* ignoré */ }
     montrerErreurConnexion('Connexion impossible. Vérifiez votre e-mail et votre mot de passe.');
   }
 }
