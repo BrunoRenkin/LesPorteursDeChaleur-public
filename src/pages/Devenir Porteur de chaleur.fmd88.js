@@ -67,7 +67,8 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-08-b (ID de la section globale ; traces photo ; #btnorganisation replié)');
+  console.log('[LPC][F1] version du code : 2026-10-19-a (ID de la section globale ; traces photo ; #btnorganisation replié)');
+  const t0 = Date.now();   // mesure des temps de chargement (19/10)
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -82,6 +83,7 @@ $w.onReady(async () => {
   try {
     const s = await syncCurrentMemberToCollection();
     console.log('[LPC][F1]', s && s.action === 'created' ? 'nouvel inscrit' : 'membre existant');
+    console.log('[LPC][F1] +' + (Date.now() - t0) + ' ms : synchro terminee');
   } catch (e) {
     console.error('[LPC][F1] sync KO:', e);
   }
@@ -90,6 +92,7 @@ $w.onReady(async () => {
   let d = {};
   try {
     d = (await getMyMembreData()) || {};
+    console.log('[LPC][F1] +' + (Date.now() - t0) + ' ms : donnees lues');
     console.log('[LPC][F1] donnees recues', {
       existe: d.existe,
       capaciteOptions: (d.capaciteOptions || []).length,

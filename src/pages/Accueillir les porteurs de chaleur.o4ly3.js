@@ -41,7 +41,8 @@ const PAGE_MERCI = '/accueillir-les-porteurs-mes-residents';
 const SOUHAITS_OBLIGATOIRES = true;   // >= 1 case cochee exigee
 
 $w.onReady(async () => {
-  console.log('[LPC][F2] version du code : 2026-10-12-c (organismeAdresse ; logo de l’organisation + consentement)');
+  console.log('[LPC][F2] version du code : 2026-10-19-a (organismeAdresse ; logo de l’organisation + consentement)');
+  const t0 = Date.now();   // mesure des temps de chargement (19/10)
   console.log('[LPC][F2] champs obligatoires', { souhaits: SOUHAITS_OBLIGATOIRES });
   // Masquer l'erreur AVANT tout appel réseau (sinon elle reste visible si la suite échoue)
   safe('masquage erreur', hideErr);
@@ -52,6 +53,7 @@ $w.onReady(async () => {
   // 1 — fiche Membres LPC liée
   try {
     await syncCurrentMemberToCollection();
+    console.log('[LPC][F2] +' + (Date.now() - t0) + ' ms : synchro terminee');
   } catch (e) {
     console.error('[LPC][F2] sync KO:', e);
   }
@@ -60,6 +62,7 @@ $w.onReady(async () => {
   let d = {};
   try {
     d = (await getMyAccueillantData()) || {};
+    console.log('[LPC][F2] +' + (Date.now() - t0) + ' ms : donnees lues');
     console.log('[LPC][F2] données reçues', { existe: d.existe, orgExiste: d.orgExiste, types: (d.typeOptions || []).length, souhaits: (d.capaciteOptions || []).length });
   } catch (e) {
     console.error('[LPC][F2] getMyAccueillantData KO:', e);
