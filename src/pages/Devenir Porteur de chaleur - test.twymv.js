@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-c (copie de test : connexion sur la page, #boxFormulaire)');
+  console.log('[LPC][F1] version du code : 2026-10-19-d (copie de test : connexion sur la page, #boxFormulaire)');
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -341,8 +341,8 @@ function trouve(ids) {
 function montrerErreurConnexion(msg) {
   const err = trouve(CONNEXION.erreur);
   if (!err) return;
-  err.text = msg;
-  err.show();
+  try { err.text = msg; } catch (e) { /* ignoré */ }
+  afficherComplet(err);   // replié par preparerConnexion : show() seul ne suffit pas
 }
 
 function etatElement(nom, e) {
@@ -405,7 +405,7 @@ async function connecter() {
     demarrerFormulaire().catch((e2) => console.error('[LPC][F1] démarrage du formulaire KO:', e2));
   } catch (e) {
     // Ne jamais journaliser l'e-mail ni le mot de passe.
-    console.error('[LPC][F1] connexion KO');
+    console.error('[LPC][F1] connexion KO :', erreurTxt(e));
     if (champMdp) champMdp.value = '';
     try { if (captcha && typeof captcha.reset === 'function') captcha.reset(); } catch (e2) { /* ignoré */ }
     montrerErreurConnexion('Connexion impossible. Vérifiez votre e-mail et votre mot de passe.');
