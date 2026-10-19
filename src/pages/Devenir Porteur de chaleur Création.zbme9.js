@@ -13,18 +13,14 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-b';
+const VERSION = '2026-10-19-c';
 const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
-const TITRE = 'Créer mon compte';                      // provisoire : les textes se règlent aussi dans l'éditeur
-const SOUS_TITRE = 'Créez votre compte pour devenir porteur de chaleur.';
 const LIBELLE_ATTENTE = 'Création en cours…';
 const MDP_MIN = 8;
 
 const EL = {
   bloc: ['#boxInscription', '#boxConnexion'],
-  titre: ['#titreInscription', '#titreConnexion'],
-  sousTitre: ['#sousTitreInscription', '#sousTitreConnexion'],
   email: ['#signingEmail', '#Email', '#emailInscription', '#loginEmail'],
   motDePasse: ['#signingPassword', '#motDePasse', '#MotDePasse', '#loginMotDePasse'],
   confirmation: ['#confirmationMotDePasse', '#ConfirmationMotDePasse', '#confirmerMotDePasse'],
@@ -50,8 +46,6 @@ $w.onReady(() => {
 
 function preparer() {
   afficherComplet(un(EL.bloc));
-  poserTexte(un(EL.titre), TITRE);
-  poserTexte(un(EL.sousTitre), SOUS_TITRE);
   effacer(un(EL.erreur));
   effacer(un(EL.loader));
   const email = champEmail();
@@ -61,7 +55,7 @@ function preparer() {
   const mdp = champMotDePasse();
   const conf = un(EL.confirmation);
   [mdp, conf].forEach((c) => { if (c && typeof c.onKeyPress === 'function') c.onKeyPress((ev) => { if (ev.key === 'Enter') creer(); }); });
-  console.log('[LPC][Creation] éléments | ' + ['bloc', 'titre', 'sousTitre', 'confirmation', 'consentement', 'bouton', 'erreur', 'captcha', 'loader']
+  console.log('[LPC][Creation] éléments | ' + ['bloc', 'confirmation', 'consentement', 'bouton', 'erreur', 'captcha', 'loader']
     .map((k) => k + ': ' + (un(EL[k]) ? '#' + un(EL[k]).id : 'ABSENT')).join(' | ')
     + ' | email: ' + (email ? '#' + email.id : 'ABSENT') + ' | motDePasse: ' + (mdp ? '#' + mdp.id : 'ABSENT'));
   if (!bouton || !email || !mdp) listerElements();
@@ -149,11 +143,6 @@ function parType(type) {
 function champEmail() { return un(EL.email) || parType('email'); }
 function champMotDePasse() { return un(EL.motDePasse) || parType('password'); }
 
-function poserTexte(e, texte) {
-  if (!e) return;
-  try { e.text = texte; } catch (err) { /* ignoré */ }
-  afficherComplet(e);
-}
 function effacer(el) {
   if (!el) return;
   try { if (el.collapse) el.collapse(); } catch (err) { /* ignoré */ }
