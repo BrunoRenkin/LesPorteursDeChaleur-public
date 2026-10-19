@@ -1,0 +1,179 @@
+// Code de PAGE — « Devenir Porteur de chaleur Création » (création de compte, profil Porteur).
+// Page publique. Section globale `boxInscription` (réutilisable pour Accueillant / Partenaire :
+// seuls les textes de l'éditeur et DESTINATION changent).
+//
+// Parcours (décision de Bruno, 19/10) : pas d'e-mail de validation. register() -> statut ACTIVE ->
+// connexion -> redirection vers le formulaire existant (F1), qui est « Membres uniquement » et
+// reste inchangé. Statut PENDING (site réglé sur approbation manuelle) : message d'attente.
+//
+// Les ID de la section globale ont pu être renommés par Wix à la conversion : chaque élément a des
+// ID candidats, et à défaut on le retrouve par son type (champ e-mail, champ mot de passe).
+// La console liste les éléments présents si quelque chose manque.
+
+import { authentication } from 'wix-members-frontend';
+import wixLocation from 'wix-location';
+
+const VERSION = '2026-10-19-a';
+const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
+
+const TITRE = 'Créer mon compte';                      // provisoire : les textes se règlent aussi dans l'éditeur
+const SOUS_TITRE = 'Créez votre compte pour devenir porteur de chaleur.';
+const LIBELLE_ATTENTE = 'Création en cours…';
+const MDP_MIN = 8;
+
+const EL = {
+  bloc: ['#boxInscription', '#boxConnexion'],
+  titre: ['#titreInscription', '#titreConnexion'],
+  sousTitre: ['#sousTitreInscription', '#sousTitreConnexion'],
+  email: ['#Email', '#emailInscription', '#loginEmail'],
+  motDePasse: ['#motDePasse', '#MotDePasse', '#loginMotDePasse'],
+  confirmation: ['#confirmationMotDePasse', '#ConfirmationMotDePasse', '#confirmerMotDePasse'],
+  consentement: ['#consentementCompte', '#consentementInscription'],
+  bouton: ['#boutonInscription', '#boutonCreation', '#boutonConnexion'],
+  erreur: ['#inscriptionErreur', '#creationErreur', '#loginErreur'],
+  captcha: ['#captcha1'],
+  loader: ['#loaderInscription', '#loaderCreation', '#loaderConnexion'],
+};
+
+let enCours = false;
+let libelleInitial = null;
+
+$w.onReady(() => {
+  console.log('[LPC][Creation] version du code : ' + VERSION + ' · chemin : ' + wixLocation.path.join('/'));
+  // Déjà connecté : rien à créer, on va au formulaire
+  try {
+    if (authentication.loggedIn()) { console.log('[LPC][Creation] déjà connecté, redirection'); wixLocation.to(DESTINATION); return; }
+  } catch (e) { console.error('[LPC][Creation] loggedIn KO:', e); }
+
+  safe('préparation', preparer);
+});
+
+function preparer() {
+  afficherComplet(un(EL.bloc));
+  poserTexte(un(EL.titre), TITRE);
+  poserTexte(un(EL.sousTitre), SOUS_TITRE);
+  effacer(un(EL.erreur));
+  effacer(un(EL.loader));
+  const email = champEmail();
+  if (email) { try { email.inputType = 'email'; } catch (e) { /* ignoré */ } }
+  const bouton = un(EL.bouton);
+  if (bouton) bouton.onClick(creer);
+  const mdp = champMotDePasse();
+  const conf = un(EL.confirmation);
+  [mdp, conf].forEach((c) => { if (c && typeof c.onKeyPress === 'function') c.onKeyPress((ev) => { if (ev.key === 'Enter') creer(); }); });
+  console.log('[LPC][Creation] éléments | ' + ['bloc', 'titre', 'sousTitre', 'confirmation', 'consentement', 'bouton', 'erreur', 'captcha', 'loader']
+    .map((k) => k + ': ' + (un(EL[k]) ? '#' + un(EL[k]).id : 'ABSENT')).join(' | ')
+    + ' | email: ' + (email ? '#' + email.id : 'ABSENT') + ' | motDePasse: ' + (mdp ? '#' + mdp.id : 'ABSENT'));
+  if (!bouton || !email || !mdp) listerElements();
+}
+
+async function creer() {
+  if (enCours) return;
+  const email = String((champEmail() || {}).value || '').trim();
+  const mdp = String((champMotDePasse() || {}).value || '');
+  const conf = un(EL.confirmation);
+  const consent = un(EL.consentement);
+  const captcha = un(EL.captcha);
+
+  if (!email || !mdp) return message('Renseignez votre e-mail et choisissez un mot de passe.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message('Cette adresse e-mail ne semble pas valide.');
+  if (mdp.length < MDP_MIN) return message('Le mot de passe doit contenir au moins ' + MDP_MIN + ' caractères.');
+  if (conf && String(conf.value || '') !== mdp) return message('Les deux mots de passe ne sont pas identiques.');
+  if (consent && !consent.checked) return message('Veuillez accepter la politique de confidentialité pour créer votre compte.');
+  if (captcha && !captcha.token) return message('Veuillez valider le test de sécurité avant de créer votre compte.');
+
+  attente(true);
+  try {
+    const res = await authentication.register(email, mdp);
+    const statut = res && res.status;
+    console.log('[LPC][Creation] register -> statut :', statut);   // jamais l'e-mail ni le mot de passe
+    if (statut === 'PENDING') {
+      attente(false);
+      message('Votre compte a bien été créé. Il doit être approuvé avant que vous puissiez vous connecter.', true);
+      return;
+    }
+    // ACTIVE : connecté ? Sinon on connecte (login() ne recharge pas la page)
+    let connecte = false;
+    try { connecte = authentication.loggedIn(); } catch (e) { /* ignoré */ }
+    if (!connecte) {
+      console.log('[LPC][Creation] register n’a pas connecté le membre : login()');
+      await authentication.login(email, mdp);
+    }
+    console.log('[LPC][Creation] compte créé et connecté, redirection vers', DESTINATION);
+    wixLocation.to(DESTINATION);
+  } catch (e) {
+    console.error('[LPC][Creation] création KO :', erreurTxt(e));
+    attente(false);
+    try { if (captcha && typeof captcha.reset === 'function') captcha.reset(); } catch (e2) { /* ignoré */ }
+    message('Création impossible. Cette adresse est peut-être déjà utilisée : essayez de vous connecter, ou utilisez « mot de passe oublié ».');
+  }
+}
+
+// ─── utilitaires ─────────────────────────────────────────────────────────
+function attente(on) {
+  enCours = on;
+  const loader = un(EL.loader);
+  if (loader) { if (on) afficherComplet(loader); else effacer(loader); }
+  const bouton = un(EL.bouton);
+  if (!bouton) return;
+  try {
+    if (libelleInitial === null) libelleInitial = bouton.label;
+    if (on) { bouton.label = LIBELLE_ATTENTE; bouton.disable(); } else { bouton.label = libelleInitial; bouton.enable(); }
+  } catch (e) { /* ignoré */ }
+}
+
+function message(msg, info) {
+  console.warn('[LPC][Creation] message :', msg);
+  const err = un(EL.erreur);
+  if (!err) return;
+  try { err.text = msg; } catch (e) { /* ignoré */ }
+  afficherComplet(err);
+}
+
+/** Premier élément présent parmi des ID candidats (avec méthodes), sinon null. */
+function un(ids) {
+  for (const id of ids) {
+    try { const e = $w(id); if (e && typeof e.show === 'function') return e; } catch (err) { /* absent */ }
+  }
+  return null;
+}
+/** Champ de saisie d'un type donné, repéré par son nom puis par son inputType (ID renommés par la section globale). */
+function parType(type) {
+  try {
+    const tous = $w('TextInput');
+    const liste = [];
+    for (let i = 0; i < tous.length; i++) liste.push(tous[i]);
+    return liste.find((x) => x.inputType === type) || null;
+  } catch (e) { return null; }
+}
+function champEmail() { return un(EL.email) || parType('email'); }
+function champMotDePasse() { return un(EL.motDePasse) || parType('password'); }
+
+function poserTexte(e, texte) {
+  if (!e) return;
+  try { e.text = texte; } catch (err) { /* ignoré */ }
+  afficherComplet(e);
+}
+function effacer(el) {
+  if (!el) return;
+  try { if (el.collapse) el.collapse(); } catch (err) { /* ignoré */ }
+  try { if (el.hide) el.hide(); } catch (err) { /* ignoré */ }
+}
+function afficherComplet(el) {
+  if (!el) return;
+  try { if (el.expand) el.expand(); } catch (err) { /* ignoré */ }
+  try { if (el.show) el.show(); } catch (err) { /* ignoré */ }
+}
+function erreurTxt(e) {
+  try { return (e && (e.message || e.code || e.name)) ? String(e.message || e.code || e.name) : String(e); } catch (x) { return '?'; }
+}
+function safe(label, fn) {
+  try { fn(); } catch (e) { console.error('[LPC][Creation] ' + label + ' KO:', e); }
+}
+/** Diagnostic : ID réels de la page (la conversion en section globale renomme les ID). */
+function listerElements() {
+  ['Text', 'Button', 'TextInput', 'Checkbox', 'Image'].forEach((type) => {
+    try { $w(type).forEach((x) => console.warn('[LPC][Creation] ' + type + ' présent :', x.id, '|', String(x.label || x.placeholder || x.text || x.alt || '').slice(0, 40))); }
+    catch (e) { /* type absent */ }
+  });
+}
