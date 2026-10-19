@@ -5,6 +5,7 @@
 // Parcours (décision de Bruno, 19/10) : pas d'e-mail de validation. register() -> statut ACTIVE ->
 // connexion -> redirection vers le formulaire existant (F1), qui est « Membres uniquement » et
 // reste inchangé. Statut PENDING (site réglé sur approbation manuelle) : message d'attente.
+// Pas de captcha dans la page : le reCAPTCHA du site (« Ajouter reCAPTCHA à l'inscription », réglage Wix) s'ouvre en popup à l'appel de register(), côté serveur.
 //
 // Les ID de la section globale ont pu être renommés par Wix à la conversion : chaque élément a des
 // ID candidats, et à défaut on le retrouve par son type (champ e-mail, champ mot de passe).
@@ -13,7 +14,7 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-c';
+const VERSION = '2026-10-19-d';
 const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
@@ -27,7 +28,6 @@ const EL = {
   consentement: ['#consentementCompte', '#consentementInscription'],
   bouton: ['#singingSubmit', '#signingSubmit', '#boutonInscription', '#boutonCreation', '#boutonConnexion'],
   erreur: ['#signinError', '#signingError', '#inscriptionErreur', '#creationErreur', '#loginErreur'],
-  captcha: ['#signingCaptcha', '#captcha1'],
   loader: ['#signingLoader', '#loaderInscription', '#loaderCreation', '#loaderConnexion'],
 };
 
@@ -55,7 +55,7 @@ function preparer() {
   const mdp = champMotDePasse();
   const conf = un(EL.confirmation);
   [mdp, conf].forEach((c) => { if (c && typeof c.onKeyPress === 'function') c.onKeyPress((ev) => { if (ev.key === 'Enter') creer(); }); });
-  console.log('[LPC][Creation] éléments | ' + ['bloc', 'confirmation', 'consentement', 'bouton', 'erreur', 'captcha', 'loader']
+  console.log('[LPC][Creation] éléments | ' + ['bloc', 'confirmation', 'consentement', 'bouton', 'erreur', 'loader']
     .map((k) => k + ': ' + (un(EL[k]) ? '#' + un(EL[k]).id : 'ABSENT')).join(' | ')
     + ' | email: ' + (email ? '#' + email.id : 'ABSENT') + ' | motDePasse: ' + (mdp ? '#' + mdp.id : 'ABSENT'));
   if (!bouton || !email || !mdp) listerElements();
@@ -67,14 +67,12 @@ async function creer() {
   const mdp = String((champMotDePasse() || {}).value || '');
   const conf = un(EL.confirmation);
   const consent = un(EL.consentement);
-  const captcha = un(EL.captcha);
 
   if (!email || !mdp) return message('Renseignez votre e-mail et choisissez un mot de passe.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message('Cette adresse e-mail ne semble pas valide.');
   if (mdp.length < MDP_MIN) return message('Le mot de passe doit contenir au moins ' + MDP_MIN + ' caractères.');
   if (conf && String(conf.value || '') !== mdp) return message('Les deux mots de passe ne sont pas identiques.');
   if (consent && !consent.checked) return message('Veuillez accepter la politique de confidentialité pour créer votre compte.');
-  if (captcha && !captcha.token) return message('Veuillez valider le test de sécurité avant de créer votre compte.');
 
   attente(true);
   try {
@@ -98,7 +96,6 @@ async function creer() {
   } catch (e) {
     console.error('[LPC][Creation] création KO :', erreurTxt(e));
     attente(false);
-    try { if (captcha && typeof captcha.reset === 'function') captcha.reset(); } catch (e2) { /* ignoré */ }
     message('Création impossible. Cette adresse est peut-être déjà utilisée : essayez de vous connecter, ou utilisez « mot de passe oublié ».');
   }
 }
