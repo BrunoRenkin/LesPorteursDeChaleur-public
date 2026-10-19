@@ -14,7 +14,7 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-d';
+const VERSION = '2026-10-19-e';
 const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
@@ -94,9 +94,10 @@ async function creer() {
     console.log('[LPC][Creation] compte créé et connecté, redirection vers', DESTINATION);
     wixLocation.to(DESTINATION);
   } catch (e) {
-    console.error('[LPC][Creation] création KO :', erreurTxt(e));
+    const brut = [e && e.name, e && e.code, e && e.message].filter(Boolean).join(' | ');
+    console.error('[LPC][Creation] création KO :', brut || erreurTxt(e));   // ni e-mail ni mot de passe
     attente(false);
-    message('Création impossible. Cette adresse est peut-être déjà utilisée : essayez de vous connecter, ou utilisez « mot de passe oublié ».');
+    message(messageEchec(brut));
   }
 }
 
@@ -162,4 +163,20 @@ function listerElements() {
     try { $w(type).forEach((x) => console.warn('[LPC][Creation] ' + type + ' présent :', x.id, '|', String(x.label || x.placeholder || x.text || x.alt || '').slice(0, 40))); }
     catch (e) { /* type absent */ }
   });
+}
+
+/** Message selon la cause. Les codes d'erreur de register() ne sont pas documentés dans ce que j'ai lu :
+ *  classement par mots du texte d'erreur, repli neutre qui cite les deux causes (19/10). */
+function messageEchec(brut) {
+  const t = String(brut || '').toLowerCase();
+  if (/captcha|recaptcha|robot|human|challenge|verif.*(failed|required)/.test(t)) {
+    return 'Le test de sécurité n’a pas abouti. Merci de recommencer et de le valider jusqu’au bout.';
+  }
+  if (/already|exist|registered|duplicate|taken|in use/.test(t)) {
+    return 'Un compte existe déjà avec cette adresse. Connectez-vous, ou utilisez « mot de passe oublié ».';
+  }
+  if (/password|mot de passe|weak|too short|invalid.*pass/.test(t)) {
+    return 'Ce mot de passe n’est pas accepté. Choisissez-en un plus long ou plus complexe.';
+  }
+  return 'La création du compte n’a pas abouti. Si vous avez fermé le test de sécurité, recommencez. Sinon, un compte existe peut-être déjà avec cette adresse : connectez-vous ou utilisez « mot de passe oublié ».';
 }
