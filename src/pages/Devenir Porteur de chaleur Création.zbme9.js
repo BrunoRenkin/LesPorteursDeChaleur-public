@@ -13,7 +13,7 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-a';
+const VERSION = '2026-10-19-b';
 const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
 const TITRE = 'Créer mon compte';                      // provisoire : les textes se règlent aussi dans l'éditeur
@@ -25,14 +25,14 @@ const EL = {
   bloc: ['#boxInscription', '#boxConnexion'],
   titre: ['#titreInscription', '#titreConnexion'],
   sousTitre: ['#sousTitreInscription', '#sousTitreConnexion'],
-  email: ['#Email', '#emailInscription', '#loginEmail'],
-  motDePasse: ['#motDePasse', '#MotDePasse', '#loginMotDePasse'],
+  email: ['#signingEmail', '#Email', '#emailInscription', '#loginEmail'],
+  motDePasse: ['#signingPassword', '#motDePasse', '#MotDePasse', '#loginMotDePasse'],
   confirmation: ['#confirmationMotDePasse', '#ConfirmationMotDePasse', '#confirmerMotDePasse'],
   consentement: ['#consentementCompte', '#consentementInscription'],
-  bouton: ['#boutonInscription', '#boutonCreation', '#boutonConnexion'],
-  erreur: ['#inscriptionErreur', '#creationErreur', '#loginErreur'],
-  captcha: ['#captcha1'],
-  loader: ['#loaderInscription', '#loaderCreation', '#loaderConnexion'],
+  bouton: ['#singingSubmit', '#signingSubmit', '#boutonInscription', '#boutonCreation', '#boutonConnexion'],
+  erreur: ['#signinError', '#signingError', '#inscriptionErreur', '#creationErreur', '#loginErreur'],
+  captcha: ['#signingCaptcha', '#captcha1'],
+  loader: ['#signingLoader', '#loaderInscription', '#loaderCreation', '#loaderConnexion'],
 };
 
 let enCours = false;
