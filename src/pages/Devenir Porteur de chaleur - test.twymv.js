@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-d (copie de test : connexion sur la page, #boxFormulaire)');
+  console.log('[LPC][F1] version du code : 2026-10-19-e (copie de test : connexion sur la page, #boxFormulaire)');
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
   safe('masquage erreur', hideErr);
   safe('controle des ID', checkIds);
@@ -88,11 +88,17 @@ let formulaireDemarre = false;
 
 /** Formulaire F1 pour un membre connecté. Appelé au chargement (membre déjà connecté) ou juste
  *  après la connexion sur la page (Wix ne recharge pas toujours la page : 19/10). */
-async function demarrerFormulaire() {
+async function demarrerFormulaire(apresConnexion) {
   if (formulaireDemarre) return;
   formulaireDemarre = true;
-  safe('repli du bloc de connexion', () => effacer(trouve(CONNEXION.bloc)));
-  safe('affichage du formulaire', () => afficherComplet(trouve(['#boxFormulaire'])));
+  // Après une connexion sur la page, le bloc de connexion (et son indicateur d'attente) reste affiché
+  // jusqu'à l'arrivée des données : sinon le formulaire vide apparaîtrait puis se remplirait.
+  const reveler = () => {
+    safe('repli du bloc de connexion', () => effacer(trouve(CONNEXION.bloc)));
+    safe('affichage du formulaire', () => afficherComplet(trouve(['#boxFormulaire'])));
+    attenteConnexion(false);
+  };
+  if (!apresConnexion) reveler();
   afficherEmailConnecte();   // sans await : ne retarde pas le formulaire
 
   // 1 - fiche Membres LPC liee
@@ -118,6 +124,7 @@ async function demarrerFormulaire() {
   } catch (e) {
     console.error('[LPC][F1] getMyMembreData KO:', e);
   }
+  if (apresConnexion) reveler();
 
   // Retrait de la photo demande par l'utilisateur (applique a l'envoi)
   let photoASupprimer = false;
@@ -357,7 +364,27 @@ function poserTexte(e, texte) {
   afficherComplet(e);
 }
 
+const LIBELLE_BOUTON_CONNEXION = 'Connexion en cours…';
+let libelleBoutonInitial = null;
+let connexionEnCours = false;
+
+/** Indicateur d'attente de la connexion : image animée FACULTATIVE `#loaderConnexion` (GIF importé
+ *  dans Wix, dans `#boxConnexion`), plus le libellé du bouton, qui sert de repli si l'image manque. */
+function attenteConnexion(on) {
+  connexionEnCours = on;
+  const loader = optionnel('#loaderConnexion');
+  if (loader) { if (on) afficherComplet(loader); else effacer(loader); }
+  const bouton = trouve(CONNEXION.bouton);
+  if (!bouton) return;
+  try {
+    if (libelleBoutonInitial === null) libelleBoutonInitial = bouton.label;
+    if (on) { bouton.label = LIBELLE_BOUTON_CONNEXION; bouton.disable(); }
+    else { bouton.label = libelleBoutonInitial; bouton.enable(); }
+  } catch (e) { /* ignoré */ }
+}
+
 function preparerConnexion() {
+  effacer(optionnel('#loaderConnexion'));
   effacer(trouve(['#boxFormulaire']));
   const bloc = trouve(CONNEXION.bloc);
   afficherComplet(bloc);
@@ -379,6 +406,7 @@ function preparerConnexion() {
 }
 
 async function connecter() {
+  if (connexionEnCours) return;   // double clic ou Entrée répétée
   const champEmail = trouve(CONNEXION.email);
   const champMdp = trouve(CONNEXION.motDePasse);
   const email = champEmail ? String(champEmail.value || '').trim() : '';
@@ -396,14 +424,16 @@ async function connecter() {
     montrerErreurConnexion('Veuillez valider le test de sécurité avant de vous connecter.');
     return;
   }
+  attenteConnexion(true);
   try {
     await authentication.login(email, mdp);
     // Connecté : Wix ne recharge pas toujours la page (19/10) ; on démarre le formulaire sur place.
     // Si Wix recharge quand même, onReady repart proprement.
     console.log('[LPC][F1] connexion réussie, démarrage du formulaire');
     if (champMdp) champMdp.value = '';
-    demarrerFormulaire().catch((e2) => console.error('[LPC][F1] démarrage du formulaire KO:', e2));
+    demarrerFormulaire(true).catch((e2) => { attenteConnexion(false); console.error('[LPC][F1] démarrage du formulaire KO:', e2); });
   } catch (e) {
+    attenteConnexion(false);
     // Ne jamais journaliser l'e-mail ni le mot de passe.
     console.error('[LPC][F1] connexion KO :', erreurTxt(e));
     if (champMdp) champMdp.value = '';
