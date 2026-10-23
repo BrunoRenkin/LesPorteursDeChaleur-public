@@ -7,7 +7,7 @@
 
 import { getOrganisationsParCategorie } from 'backend/organisations-public.web';
 
-const VERSION = '2026-10-23-b';
+const VERSION = '2026-10-23-c';
 
 // Image affichée quand l'organisation n'a pas de logo.
 const LOGO_REPLI = 'https://static.wixstatic.com/media/f1b9fc_142831a2675745c4b34b571a51eda029~mv2.avif';
@@ -36,7 +36,7 @@ $w.onReady(async () => {
     r.rep.onItemReady(($item, d) => {
       try {
         $item(EL.logo).src = d.logo || LOGO_REPLI;
-        $item(EL.logo).alt = d.nom ? 'Logo de ' + d.nom : '';
+        $item(EL.logo).alt = d.nom || '';
       }
       catch (e) { console.error('[LPC][Organisations2] logo :', e && e.message); }
       try { $item(EL.nom).text = d.nom || ''; }
