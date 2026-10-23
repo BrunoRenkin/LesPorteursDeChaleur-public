@@ -7,16 +7,16 @@
 
 import { getOrganisationsParCategorie } from 'backend/organisations-public.web';
 
-const VERSION = '2026-10-22-a';
+const VERSION = '2026-10-23-b';
 
 // Image affichée quand l'organisation n'a pas de logo.
 const LOGO_REPLI = 'https://static.wixstatic.com/media/f1b9fc_142831a2675745c4b34b571a51eda029~mv2.avif';
 
 const EL = { logo: '#logoInstitution', nom: '#nomInsitutition' };
 const LISTES = [
-  { cle: 'institutions', id: '#ListeInstitutions' },
-  { cle: 'ecoles', id: '#ListeEcoles' },
-  { cle: 'partenaires', id: '#ListePartenaires' },
+  { cle: 'institutions', id: '#ListeInstitutions', sections: ['#sectionListeInstitutions', '#sectionListeIntitutions'] },
+  { cle: 'ecoles', id: '#ListeEcoles', sections: ['#sectionListeEcoles'] },
+  { cle: 'partenaires', id: '#ListePartenaires', sections: ['#sectionListePartenaires'] },
 ];
 
 function el(id) {
@@ -52,7 +52,13 @@ $w.onReady(async () => {
     const items = (res && res[r.cle]) || [];
     console.log('[LPC][Organisations2] ' + r.cle + ' reçues :', items.length);
     if (!r.rep) return;
-    if (items.length === 0) { try { r.rep.collapse(); } catch (e) { /* ignore */ } return; }
+    if (items.length === 0) {
+      // Liste vide : on replie la section entière (ID candidats), à défaut le seul répéteur.
+      const sec = r.sections.map(el).find((x) => x && typeof x.collapse === 'function');
+      try { (sec || r.rep).collapse(); } catch (e) { /* ignore */ }
+      if (!sec) console.warn('[LPC][Organisations2] section de ' + r.cle + ' introuvable (' + r.sections.join(', ') + ') : seul le répéteur est replié');
+      return;
+    }
     r.rep.data = items;
   });
 });

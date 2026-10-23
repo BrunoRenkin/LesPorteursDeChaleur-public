@@ -3,7 +3,7 @@ import wixData from 'wix-data';
 
 /*
  *  backend/organisations-public.web.js — page PUBLIQUE « Ils nous font confiance » (logos des organisations).
- *  version du code : 2026-10-23-a
+ *  version du code : 2026-10-23-b
  *    getOrganisationsPubliques()   { nom, logo } pour chaque organisation, dans un ORDRE ALÉATOIRE à chaque appel
  *    getOrganisationsParCategorie() (22/10) { institutions, ecoles, partenaires } : trois listes { nom, logo } pour la page « -2 »
  *
@@ -14,7 +14,7 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Organisations` est en Admin only.
  */
 
-const VERSION = '2026-10-23-a';
+const VERSION = '2026-10-23-b';
 const LIMITE = 1000;
 
 /** Mélange de Fisher-Yates (copie, ne modifie pas la liste d'origine). */
@@ -56,15 +56,16 @@ export const getOrganisationsPubliques = webMethod(Permissions.Anyone, async () 
 /* ------------------------------------------------------------------------------------------------------------------
  *  getOrganisationsParCategorie()  (22/10, page « ils-nous-font-confiance-2 »)
  *  Mêmes règles de confidentialité que ci-dessus (accord logo, nom + logo seulement), répartition en trois listes :
- *    - ÉCOLES        : type « Établissement d'enseignement », ou type « Autre » avec un membre Porteur lié
+ *    - ÉCOLES        : type 3 (Établissement d'enseignement) ET un membre lié au statut « Porteur » (Bruno, 23/10)
  *    - INSTITUTIONS  : type 1, 2 ou 4 (Institution de soins, Pouvoir public, Association) ET un membre lié au statut « Accueillant » (Bruno, 23/10)
- *    - PARTENAIRES   : type du Genre « Partenaire » (Entreprise, Média, Association, Pouvoir public, Autre…)
- *  Une organisation n'apparaît que dans UNE liste (priorité : écoles, puis institutions, puis partenaires).
+ *    - PARTENAIRES   : type 2, 4, 5, 6 ou 7 ET un membre lié au statut « Partenaire » (Bruno, 23/10)
+ *  Chaque liste applique sa règle : une organisation de type 2 ou 4 qui a un membre Accueillant ET un membre Partenaire figure dans les deux.
  * ---------------------------------------------------------------------------------------------------------------- */
 const sansAcc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 const asArr = (x) => (Array.isArray(x) ? x : x == null || x === '' ? [] : [x]);
 const idsOf = (r) => asArr(r).map((x) => (typeof x === 'string' ? x : x && x._id)).filter(Boolean);
 
+const TYPES_PARTENAIRE = ['pouvoir public / collectivite', 'association / asbl', 'entreprise', 'media', 'autre'];   // types 2, 4, 5, 6 et 7
 const TYPES_INSTITUTION = ["institution de soins ou d'hebergement", 'pouvoir public / collectivite', 'association / asbl'];   // types 1, 2 et 4 (colonne ordre)
 
 export const getOrganisationsParCategorie = webMethod(Permissions.Anyone, async () => {
@@ -95,17 +96,18 @@ export const getOrganisationsParCategorie = webMethod(Permissions.Anyone, async 
       if (!nom) return;
       const types = asArr(o.types).filter(Boolean);
       const libTypes = types.map((t) => sansAcc(t.type));
-      const genres = types.flatMap((t) => asArr(t.Genre)).map(sansAcc);
       const statuts = statutsParOrg.get(o._id) || new Set();
       const aPorteur = statuts.has('porteur');
       const aMembreAccueillant = statuts.has('accueillant');
 
-      const estEcole = libTypes.some((l) => l.startsWith('etablissement d') ) || (libTypes.includes('autre') && aPorteur);
+      const estEcole = libTypes.some((l) => l.startsWith('etablissement d')) && aPorteur;
       const estInstitution = libTypes.some((l) => TYPES_INSTITUTION.includes(l)) && aMembreAccueillant;
-      const estPartenaire = genres.includes('partenaire');
+      const estPartenaire = libTypes.some((l) => TYPES_PARTENAIRE.includes(l)) && statuts.has('partenaire');
 
-      const cat = estEcole ? 'ecoles' : estInstitution ? 'institutions' : estPartenaire ? 'partenaires' : null;
-      if (cat) res[cat].push({ nom, logo: logoValide(o.logo) ? o.logo.trim() : null });
+      const entree = { nom, logo: logoValide(o.logo) ? o.logo.trim() : null };
+      if (estEcole) res.ecoles.push(entree);
+      if (estInstitution) res.institutions.push(entree);
+      if (estPartenaire) res.partenaires.push(entree);
     });
 
     const sortie = {};
