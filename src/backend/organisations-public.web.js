@@ -3,7 +3,7 @@ import wixData from 'wix-data';
 
 /*
  *  backend/organisations-public.web.js — page PUBLIQUE « Ils nous font confiance » (logos des organisations).
- *  version du code : 2026-10-22-a
+ *  version du code : 2026-10-23-a
  *    getOrganisationsPubliques()   { nom, logo } pour chaque organisation, dans un ORDRE ALÉATOIRE à chaque appel
  *    getOrganisationsParCategorie() (22/10) { institutions, ecoles, partenaires } : trois listes { nom, logo } pour la page « -2 »
  *
@@ -14,7 +14,7 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Organisations` est en Admin only.
  */
 
-const VERSION = '2026-10-22-a';
+const VERSION = '2026-10-23-a';
 const LIMITE = 1000;
 
 /** Mélange de Fisher-Yates (copie, ne modifie pas la liste d'origine). */
@@ -57,8 +57,7 @@ export const getOrganisationsPubliques = webMethod(Permissions.Anyone, async () 
  *  getOrganisationsParCategorie()  (22/10, page « ils-nous-font-confiance-2 »)
  *  Mêmes règles de confidentialité que ci-dessus (accord logo, nom + logo seulement), répartition en trois listes :
  *    - ÉCOLES        : type « Établissement d'enseignement », ou type « Autre » avec un membre Porteur lié
- *    - INSTITUTIONS  : type du Genre « Accueillant » (Institution de soins, Association, Pouvoir public, Autre)
- *                      ET un membre lié au statut « Invité de Chaleur » ou « Porteur »
+ *    - INSTITUTIONS  : type 1, 2 ou 4 (Institution de soins, Pouvoir public, Association) ET un membre lié au statut « Accueillant » (Bruno, 23/10)
  *    - PARTENAIRES   : type du Genre « Partenaire » (Entreprise, Média, Association, Pouvoir public, Autre…)
  *  Une organisation n'apparaît que dans UNE liste (priorité : écoles, puis institutions, puis partenaires).
  * ---------------------------------------------------------------------------------------------------------------- */
@@ -66,7 +65,7 @@ const sansAcc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').
 const asArr = (x) => (Array.isArray(x) ? x : x == null || x === '' ? [] : [x]);
 const idsOf = (r) => asArr(r).map((x) => (typeof x === 'string' ? x : x && x._id)).filter(Boolean);
 
-const STATUTS_INSTITUTION = ['invite de chaleur', 'porteur'];
+const TYPES_INSTITUTION = ["institution de soins ou d'hebergement", 'pouvoir public / collectivite', 'association / asbl'];   // types 1, 2 et 4 (colonne ordre)
 
 export const getOrganisationsParCategorie = webMethod(Permissions.Anyone, async () => {
   const vide = { ok: false, institutions: [], ecoles: [], partenaires: [] };
@@ -99,10 +98,10 @@ export const getOrganisationsParCategorie = webMethod(Permissions.Anyone, async 
       const genres = types.flatMap((t) => asArr(t.Genre)).map(sansAcc);
       const statuts = statutsParOrg.get(o._id) || new Set();
       const aPorteur = statuts.has('porteur');
-      const aStatutInstitution = STATUTS_INSTITUTION.some((s) => statuts.has(s));
+      const aMembreAccueillant = statuts.has('accueillant');
 
       const estEcole = libTypes.some((l) => l.startsWith('etablissement d') ) || (libTypes.includes('autre') && aPorteur);
-      const estInstitution = genres.includes('accueillant') && aStatutInstitution;
+      const estInstitution = libTypes.some((l) => TYPES_INSTITUTION.includes(l)) && aMembreAccueillant;
       const estPartenaire = genres.includes('partenaire');
 
       const cat = estEcole ? 'ecoles' : estInstitution ? 'institutions' : estPartenaire ? 'partenaires' : null;
