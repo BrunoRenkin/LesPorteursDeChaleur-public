@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-19-b (ID de la section globale ; traces photo ; #btnorganisation replié)');
+  console.log('[LPC][F1] version du code : 2026-10-24-a (ID de la section globale ; traces photo ; #btnorganisation replié ; textes du hero en mode modification)');
   const t0 = Date.now();   // mesure des temps de chargement (19/10)
   chargement(true);   // loader FACULTATIF #loaderChargement affiché pendant la synchro et la lecture des données (19/10)
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
@@ -108,6 +108,19 @@ $w.onReady(async () => {
 
   // Retrait de la photo demande par l'utilisateur (applique a l'envoi)
   let photoASupprimer = false;
+
+  // 2-bis - un membre qui a DÉJÀ rempli le formulaire (au moins une capacité ET une disponibilité, exigées à l'envoi) est en
+  // « modification de compte » : textes du hero adaptés. Une inscription en cours (rien d'enregistré) garde les textes de l'éditeur.
+  safe('textes du hero (modification de compte)', () => {
+    const dejaRempli = d.existe === true && (d.capacites || []).length > 0 && (d.disponibilites || []).length > 0;
+    console.log('[LPC][F1] formulaire deja rempli :', dejaRempli);
+    if (!dejaRempli) return;
+    const titre = premier(['#titreHero', '#TitreHero']);
+    const texte = premier(['#textHero', '#TextHero', '#texteHero']);
+    if (titre) titre.text = 'Porteur de chaleur, modifier les données de mon compte';
+    if (texte) texte.text = 'En tant que Porteur de chaleur, vous pouvez, à tous moments modifier les données associées à votre compte.';
+    if (!titre || !texte) console.warn('[LPC][F1] hero : element(s) introuvable(s) :', [!titre && '#titreHero', !texte && '#textHero'].filter(Boolean).join(', '));
+  });
 
   // 2a - champs texte, en premier (independant des listes)
   if (d.existe) {
