@@ -7,7 +7,7 @@
 
 import { getOrganisationsParCategorie } from 'backend/organisations-public.web';
 
-const VERSION = '2026-10-23-c';
+const VERSION = '2026-10-24-a';
 
 // Image affichée quand l'organisation n'a pas de logo.
 const LOGO_REPLI = 'https://static.wixstatic.com/media/f1b9fc_142831a2675745c4b34b571a51eda029~mv2.avif';
@@ -18,6 +18,12 @@ const LISTES = [
   { cle: 'ecoles', id: '#ListeEcoles', sections: ['#sectionListeEcoles'] },
   { cle: 'partenaires', id: '#ListePartenaires', sections: ['#sectionListePartenaires'] },
 ];
+
+// Texte pour l'attribut ALT : les guillemets droits (") cassent l'attribut HTML, on les remplace par des guillemets typographiques (ouvrant puis fermant).
+function pourAlt(t) {
+  let ouvert = false;
+  return String(t || '').replace(/["“”«»]/g, () => { ouvert = !ouvert; return ouvert ? '“' : '”'; }).replace(/[<>&]/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 function el(id) {
   try { const e = $w(id); return e && e.length !== 0 ? e : null; } catch (err) { return null; }
@@ -36,7 +42,7 @@ $w.onReady(async () => {
     r.rep.onItemReady(($item, d) => {
       try {
         $item(EL.logo).src = d.logo || LOGO_REPLI;
-        $item(EL.logo).alt = d.nom || '';
+        $item(EL.logo).alt = pourAlt(d.nom);
       }
       catch (e) { console.error('[LPC][Organisations2] logo :', e && e.message); }
       try { $item(EL.nom).text = d.nom || ''; }
