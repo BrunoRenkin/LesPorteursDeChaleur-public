@@ -106,7 +106,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-10-24-b (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-10-24-c (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -126,7 +126,7 @@ $w.onReady(async () => {
 
   if (!authentication.loggedIn()) { wixLocation.to('/participer'); return; }
   // 24/10 : section #Hero visible pour un admin seulement (le serveur décide ; en cas d'échec elle reste masquée). Sans await : ne retarde pas la page.
-  estAdmin().then((ok) => { if (ok === true) montrer(premier(SECTION_HERO)); }).catch((e) => console.warn('[LPC][Profil] estAdmin KO (Hero reste masquée) :', e && e.message));
+  estAdmin().then((ok) => { if (ok === true) montrer(premier(SECTION_HERO)); else remonterTitre(); }).catch((e) => { console.warn('[LPC][Profil] estAdmin KO (Hero reste masquée) :', e && e.message); remonterTitre(); });
 
   try {
     d = (await getMonProfil()) || {};
@@ -578,6 +578,10 @@ function hideErr() {
 }
 
 // ─── utilitaires tolérants aux ID manquants ──────────────────────────────
+/** Non-admin : la section #Hero est masquée mais son espace reste réservé ; on remonte le titre par une classe CSS (global.css, .lpc-remonte-hero). */
+function remonterTitre() {
+  try { const t = premier(['#TitreMonProfil', '#titreMonprofil', '#TitreMonprofil']); if (t && t.customClassList) { t.customClassList.add('lpc-remonte-hero'); console.log('[LPC][Profil] titre remonté (classe lpc-remonte-hero)'); } else console.warn('[LPC][Profil] titre introuvable, rien remonté'); } catch (e) { console.warn('[LPC][Profil] classe lpc-remonte-hero non posée :', e && e.message); }
+}
 function safe(label, fn) {
   try { fn(); } catch (e) { console.error('[LPC][Profil] ' + label + ' KO:', e); }
 }

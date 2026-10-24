@@ -83,3 +83,9 @@
 .lpc-prenom-noir {
   color: #000000 !important;
 }
+
+/* /mon-profil (24/10) : rattrape l'espace laissé par la section #Hero masquée pour un non-admin. Posée par le code (customClassList) sur #TitreMonProfil.
+   Un padding ne peut pas être négatif : on utilise une marge haute négative (valeur à ajuster). */
+.lpc-remonte-hero {
+  margin-top: -50px !important;
+}
