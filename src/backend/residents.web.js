@@ -24,7 +24,7 @@ import { currentMember } from 'wix-members-backend';
  *     `accord: true` dès qu'un résident de l'organisation le porte (case pré-cochée, 26/09)
  */
 
-const VERSION = '2026-10-06-b';
+const VERSION = '2026-10-24-a';
 const COL_MEMBRES = 'Membres';
 const COL_ORGS = 'Organisations';
 const COL_RESIDENTS = 'Residents';
@@ -131,7 +131,9 @@ export const getMesResidents = webMethod(Permissions.SiteMember, async () => {
     console.log('[LPC][Residents] accès refusé :', ctx.raison);
     return { ok: false, reason: ctx.raison, version: VERSION };
   }
-  const residents = await residentsDe(ctx.org._id);
+  // 24/10 : un résident désactivé (« supprimé ») ne doit plus apparaître dans la liste de l'institution (règle du 04/10 : inactif = nulle part)
+  const tous = await residentsDe(ctx.org._id);
+  const residents = tous.filter((r) => r.actif !== false);
   const jum = await jumelagesDe(new Set(residents.map((r) => r._id)));
   const noms = await nomsDesPorteurs(jum.values());
   console.log('[LPC][Residents] lecture', ctx.org._id, residents.length, 'résident(s)');
@@ -139,7 +141,7 @@ export const getMesResidents = webMethod(Permissions.SiteMember, async () => {
     ok: true,
     version: VERSION,
     organisation: { nom: ctx.org.nom || '' },
-    accord: residents.some((r) => r.consentement_rgpd === true),
+    accord: tous.some((r) => r.consentement_rgpd === true),
     residents: residents.map((r) => versNavigateur(r, jum.has(r._id), noms.get(jum.get(r._id)) || (jum.has(r._id) ? 'Un porteur' : ''))),
   };
 });
