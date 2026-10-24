@@ -19,6 +19,7 @@ import { authentication, currentMember } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 import { getMonProfil, enregistrerMonProfil } from 'backend/mon-profil.web';
 import { tracerClient } from 'backend/trace-client.web';
+import { estAdmin } from 'backend/admin.web';
 
 // ID de la section globale (identiques à F1, 29/09). Sensibles à la casse.
 const EL = {
@@ -48,6 +49,7 @@ const BTN_ORGANISATION = ['#btnorganisation', '#btnOrganisation'];
 // 08/10 (nuit) : décision de Bruno : la box des jumelages affichée partout est la pile #AdminboxResidents > #AdmintitreJumelages + tableau #tableJumelage
 // (même code que /adminprofil) ; les éléments « globaux » d'origine (#boxResidents…) sont repliés.
 const BOX_ADMIN = ['#AdminboxResidents'];
+const SECTION_HERO = ['#Hero', '#hero'];   // section d'en-tête de la page, visible pour un admin seulement (24/10)
 const IDS_GLOBAL_A_REPLIER = ['#boxResidents', '#buttonJumelages', '#titreJumelages', '#textjumelage', '#LienJumelages'];   // anciens éléments de la section globale : abandonnés, repliés ici
 const IDS_TABLE_JUMELAGES = ['#tableJumelage'];
 const COLONNES_JUMELAGES = [
@@ -104,7 +106,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-10-12-b (titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-10-24-a (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -113,6 +115,7 @@ $w.onReady(async () => {
     // 12/10 : #BoxOnglets reste visible (#TitreMonProfil y est) ; seule la pile des onglets (#BoxNav2) est masquée d'emblée
     cacher(pileOnglets()); cacher(boutonResidents());
     cacher(optionnel(EL.consentement));
+    cacher(premier(SECTION_HERO));       // 24/10 : section #Hero réservée à l'admin, réaffichée plus bas pour un admin
     cacher(premier(BOX_ADMIN));          // box des jumelages : réaffichée par afficherJumelages() pour un porteur jumelé
     IDS_GLOBAL_A_REPLIER.forEach((id) => cacher(optionnel(id)));
     cacher(premier(BTN_ORGANISATION));   // réaffiché par majBoutonOrganisation() si « Proposer un lieu » est coché
@@ -121,6 +124,8 @@ $w.onReady(async () => {
   safe('libellé du bouton', () => { const b = optionnel(EL.bouton); if (b && 'label' in b) b.label = LIBELLE_BOUTON; });
 
   if (!authentication.loggedIn()) { wixLocation.to('/participer'); return; }
+  // 24/10 : section #Hero visible pour un admin seulement (le serveur décide ; en cas d'échec elle reste masquée). Sans await : ne retarde pas la page.
+  estAdmin().then((ok) => { if (ok === true) montrer(premier(SECTION_HERO)); }).catch((e) => console.warn('[LPC][Profil] estAdmin KO (Hero reste masquée) :', e && e.message));
 
   try {
     d = (await getMonProfil()) || {};
