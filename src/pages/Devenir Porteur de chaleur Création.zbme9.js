@@ -14,8 +14,8 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-g';
-const DESTINATION = '/devenir-porteur-de-chaleur';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
+const VERSION = '2026-10-24-a';
+const DESTINATION = '/devenir-porteur-de-chaleur-2';   // F1 (Accueillant : /accueillir-des-porteur-de-chaleur ; Partenaire : /devenir-partenaire)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
 const MDP_MIN = 8;
