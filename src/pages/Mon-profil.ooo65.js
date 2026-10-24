@@ -106,7 +106,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-10-24-a (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-10-24-b (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -116,6 +116,7 @@ $w.onReady(async () => {
     cacher(pileOnglets()); cacher(boutonResidents());
     cacher(optionnel(EL.consentement));
     cacher(premier(SECTION_HERO));       // 24/10 : section #Hero réservée à l'admin, réaffichée plus bas pour un admin
+    { const h = premier(SECTION_HERO); console.log('[LPC][Profil] #Hero : ' + (h ? 'trouvée, type=' + h.type + ' collapsed=' + h.collapsed + ' hidden=' + h.hidden + ' parent=' + (h.parent && h.parent.id) : 'INTROUVABLE')); }
     cacher(premier(BOX_ADMIN));          // box des jumelages : réaffichée par afficherJumelages() pour un porteur jumelé
     IDS_GLOBAL_A_REPLIER.forEach((id) => cacher(optionnel(id)));
     cacher(premier(BTN_ORGANISATION));   // réaffiché par majBoutonOrganisation() si « Proposer un lieu » est coché
