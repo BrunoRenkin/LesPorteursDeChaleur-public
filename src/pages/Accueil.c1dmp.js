@@ -4,11 +4,11 @@
 //   #compteurPorteurs  #compteurInstitutions  #compteurResidents
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
 // 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur des XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
-// 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = même compteur que #compteurInstitutions).
+// 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = YY institutions actives de type 1, 2 ou 4 avec au moins un résident, r.institutionsActives).
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-24-a';
+const VERSION = '2026-10-24-b';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -31,10 +31,10 @@ $w.onReady(async () => {
     });
     try {
       const p = $w('#promessesDeCartes');
-      if (p && typeof p.type === 'string') p.text = 'Ensemble, faisons circuler la chaleur des ' + formater(r.cartes) + ' cartes promises par ' + formater(r.porteurs) + (Number(r.porteurs) > 1 ? ' bénévoles' : ' bénévole') + ' aux résidents de ' + formater(r.institutions) + (Number(r.institutions) > 1 ? ' institutions participantes' : ' institution participante');
+      if (p && typeof p.type === 'string') p.text = 'Ensemble, faisons circuler la chaleur des ' + formater(r.cartes) + ' cartes promises par ' + formater(r.porteurs) + (Number(r.porteurs) > 1 ? ' bénévoles' : ' bénévole') + ' aux résidents de ' + formater(r.institutionsActives) + (Number(r.institutionsActives) > 1 ? ' institutions participantes' : ' institution participante');
       else console.warn('[LPC][Accueil] #promessesDeCartes introuvable : texte non affiché (à créer dans l’éditeur)');
     } catch (err) { console.warn('[LPC][Accueil] #promessesDeCartes : écriture KO', err && err.message); }
-    console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, residents: r.residents, cartes: r.cartes });
+    console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, institutionsActives: r.institutionsActives, residents: r.residents, cartes: r.cartes });
   } catch (e) {
     console.error('[LPC][Accueil] getCompteursPublics KO :', e);
   }

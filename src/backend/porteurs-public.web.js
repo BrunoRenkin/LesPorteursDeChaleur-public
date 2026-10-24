@@ -17,11 +17,12 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Membres` est en Admin only.
  */
 
-const VERSION = '2026-10-16-c';
+const VERSION = '2026-10-24-a';
 
 // Même définition que le back-office : « Écrire une carte » dans les capacités du membre.
 const ecrit = (caps) => asArr(caps).some((c) => c && sansAccents(c.capacite).includes('ecrire'));
 const STATUT = 'porteur';
+const TYPES_INSTITUTION = ["institution de soins ou d'hebergement", 'pouvoir public / collectivite', 'association / asbl'];   // types 1, 2 et 4 (colonne ordre), libellés sans accents
 const LIMITE = 1000;
 
 const asArr = (x) => (Array.isArray(x) ? x : x == null || x === '' ? [] : [x]);
@@ -81,7 +82,7 @@ export const getCompteursPublics = webMethod(Permissions.Anyone, async () => {
   try {
     const [membres, organisations, residents] = await Promise.all([
       wixData.query('Membres').include('type', 'capacites').limit(LIMITE).find({ suppressAuth: true }),
-      wixData.query('Organisations').limit(LIMITE).find({ suppressAuth: true }),
+      wixData.query('Organisations').include('types').limit(LIMITE).find({ suppressAuth: true }),
       wixData.query('Residents').limit(LIMITE).find({ suppressAuth: true }),
     ]);
     const porteursActifs = membres.items.filter((m) => m.actif !== false
@@ -91,9 +92,14 @@ export const getCompteursPublics = webMethod(Permissions.Anyone, async () => {
     const cartes = porteursActifs.filter((m) => ecrit(m.capacites))
       .reduce((n, m) => n + (Number(m.nbResidentsMax) || 0), 0);
     const institutions = organisations.items.length;
-    const nbResidents = residents.items.filter((r) => r.actif !== false).length;
-    console.log('[LPC][porteurs-public] compteurs · version', VERSION, '·', porteurs, 'porteurs,', institutions, 'institutions,', nbResidents, 'résidents,', cartes, 'cartes');
-    return { ok: true, porteurs, institutions, residents: nbResidents, cartes };
+    const residentsActifs = residents.items.filter((r) => r.actif !== false);
+    const nbResidents = residentsActifs.length;
+    // 24/10 (Bruno) : institutions « participantes » = organisations de type 1, 2 ou 4 (Institution de soins, Pouvoir public, Association) avec au moins un résident actif
+    const orgAvecResident = new Set(residentsActifs.map((r) => (r.organisation_id && r.organisation_id._id) || r.organisation_id).filter(Boolean));
+    const institutionsActives = organisations.items.filter((o) => orgAvecResident.has(o._id)
+      && asArr(o.types).some((t) => t && TYPES_INSTITUTION.includes(sansAccents(t.type)))).length;
+    console.log('[LPC][porteurs-public] compteurs · version', VERSION, '·', porteurs, 'porteurs,', institutions, 'institutions (dont', institutionsActives, 'de type 1/2/4 avec résident),', nbResidents, 'résidents,', cartes, 'cartes');
+    return { ok: true, porteurs, institutions, institutionsActives, residents: nbResidents, cartes };
   } catch (e) {
     console.error('[LPC][porteurs-public] compteurs KO :', e && e.message);
     return { ok: false };
