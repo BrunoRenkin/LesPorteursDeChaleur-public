@@ -17,7 +17,7 @@ import wixData from 'wix-data';
  *   - suppressAuth : `Membres` est en Admin only.
  */
 
-const VERSION = '2026-10-24-a';
+const VERSION = '2026-10-24-b';
 
 // Même définition que le back-office : « Écrire une carte » dans les capacités du membre.
 const ecrit = (caps) => asArr(caps).some((c) => c && sansAccents(c.capacite).includes('ecrire'));
@@ -94,11 +94,11 @@ export const getCompteursPublics = webMethod(Permissions.Anyone, async () => {
     const institutions = organisations.items.length;
     const residentsActifs = residents.items.filter((r) => r.actif !== false);
     const nbResidents = residentsActifs.length;
-    // 24/10 (Bruno) : institutions « participantes » = organisations de type 1, 2 ou 4 (Institution de soins, Pouvoir public, Association) avec au moins un résident actif
-    const orgAvecResident = new Set(residentsActifs.map((r) => (r.organisation_id && r.organisation_id._id) || r.organisation_id).filter(Boolean));
-    const institutionsActives = organisations.items.filter((o) => orgAvecResident.has(o._id)
+    // 24/10 (Bruno) : institutions « participantes » = organisations de type 1, 2 ou 4 (Institution de soins, Pouvoir public, Association), sans condition de résident ;
+    // les organisations dont le nom commence par « Test » (données d'essai) sont exclues
+    const institutionsActives = organisations.items.filter((o) => !/^test/i.test(String(o.nom || '').trim())
       && asArr(o.types).some((t) => t && TYPES_INSTITUTION.includes(sansAccents(t.type)))).length;
-    console.log('[LPC][porteurs-public] compteurs · version', VERSION, '·', porteurs, 'porteurs,', institutions, 'institutions (dont', institutionsActives, 'de type 1/2/4 avec résident),', nbResidents, 'résidents,', cartes, 'cartes');
+    console.log('[LPC][porteurs-public] compteurs · version', VERSION, '·', porteurs, 'porteurs,', institutions, 'institutions (dont', institutionsActives, 'de type 1/2/4 hors « Test »),', nbResidents, 'résidents,', cartes, 'cartes');
     return { ok: true, porteurs, institutions, institutionsActives, residents: nbResidents, cartes };
   } catch (e) {
     console.error('[LPC][porteurs-public] compteurs KO :', e && e.message);

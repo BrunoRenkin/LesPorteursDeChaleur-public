@@ -4,7 +4,7 @@
 //   #compteurPorteurs  #compteurInstitutions  #compteurResidents
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
 // 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur des XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
-// 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = YY institutions actives de type 1, 2 ou 4 avec au moins un résident, r.institutionsActives).
+// 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = YY institutions de type 1, 2 ou 4 hors noms commençant par « Test », r.institutionsActives).
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
