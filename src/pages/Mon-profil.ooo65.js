@@ -60,7 +60,7 @@ const COLONNES_JUMELAGES = [
 // 08/10 : la box est AFFICHÉE ici pour un porteur qui a des jumelages (titre + liste) ; ses boutons restent réservés à /adminprofil
 const IDS_TITRE_JUM = ['#AdmintitreJumelages'];   // les ID sont sensibles à la casse
 const IDS_TEXTE_JUM = ['#AdmintexteJumelages'];   // abandonné : replié
-const IDS_BOUTONS_ADMIN = ['#BtnJumelage', '#buttonSendToPorteur'];   // réservés à l'admin
+const IDS_BOUTONS_ADMIN = ['#BtnJumelage', '#buttonSendToPorteur', '#buttonLienMdp'];   // réservés à l'admin (#buttonLienMdp : « Envoyer le lien de mot de passe », 26/10 : visible aux Accueillants sur cette page)
 const PAGE_ORGANISME = '/mon-organisme';
 const CAPACITE_LIEU = 'proposer un lieu';
 const NB_RESIDENTS = ['#input6', '#nbResidentsMax'];
@@ -106,7 +106,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-10-24-c (section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-10-26-a (boutons admin masqués pour tous ; section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -120,6 +120,7 @@ $w.onReady(async () => {
     cacher(premier(BOX_ADMIN));          // box des jumelages : réaffichée par afficherJumelages() pour un porteur jumelé
     IDS_GLOBAL_A_REPLIER.forEach((id) => cacher(optionnel(id)));
     cacher(premier(BTN_ORGANISATION));   // réaffiché par majBoutonOrganisation() si « Proposer un lieu » est coché
+    IDS_BOUTONS_ADMIN.forEach((id) => cacher(optionnel(id)));   // 26/10 : boutons admin masqués d'emblée pour tout membre (le bouton de lien de mot de passe est partagé avec /adminprofil)
     cacher(champNbResidents()); cacher(premier(TITRE_NB)); cacher(premier(AIDE_NB));
   });
   safe('libellé du bouton', () => { const b = optionnel(EL.bouton); if (b && 'label' in b) b.label = LIBELLE_BOUTON; });
