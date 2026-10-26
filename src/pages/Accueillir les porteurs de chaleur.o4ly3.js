@@ -32,7 +32,7 @@ const EL = {
 // Logo de l'organisation (12/10) : bouton de téléversement ajouté par Bruno ; ID non connus du code -> candidats, puis le seul UploadButton de la page.
 // Aperçu du logo déjà enregistré et bouton de retrait : FACULTATIFS.
 const LOGO_UPLOAD_IDS = ['#uploadLogo', '#uploadButtonLogo', '#logoUpload', '#logo', '#uploadButton1'];
-const LOGO_CONSENT_IDS = ['#consentementlogo', '#consentementLogo'];   // case « j'autorise l'utilisation du logo » (exigée avec un nouveau fichier)
+const LOGO_CONSENT_IDS = ['#consentementlogo', '#consentementLogo'];   // case « j'autorise l'utilisation du logo » : facultative à l'envoi, elle conditionne seulement l'affichage public
 const LOGO_APERCU_IDS = ['#logoActuel', '#imageLogo', '#logoApercu', '#apercuLogo'];
 const LOGO_RETRAIT_IDS = ['#retirerLogo', '#supprimerLogo', '#btnRetirerLogo', '#buttonRetirerLogo'];
 let logoASupprimer = false;
@@ -41,7 +41,7 @@ const PAGE_MERCI = '/accueillir-les-porteurs-mes-residents';
 const SOUHAITS_OBLIGATOIRES = true;   // >= 1 case cochee exigee
 
 $w.onReady(async () => {
-  console.log('[LPC][F2] version du code : 2026-10-19-b (organismeAdresse ; logo de l’organisation + consentement)');
+  console.log('[LPC][F2] version du code : 2026-10-26-a (logo : envoi sans autorisation, la case ne règle que l’affichage public)');
   const t0 = Date.now();   // mesure des temps de chargement (19/10)
   chargement(true);   // loader FACULTATIF #loaderChargement affiché pendant la synchro et la lecture des données (19/10)
   console.log('[LPC][F2] champs obligatoires', { souhaits: SOUHAITS_OBLIGATOIRES });
@@ -158,14 +158,6 @@ $w.onReady(async () => {
     if (nb && !/^\d+$/.test(nb.replace(/\s/g, ''))) {
       manque.push('indiquer le nombre approximatif de personnes concernées en chiffres');
     }
-    // Logo : un fichier en attente exige l'autorisation de l'utiliser (12/10)
-    try {
-      const upL = boutonLogo();
-      const caseL = premierPresent(LOGO_CONSENT_IDS);
-      if (upL && upL.value && upL.value.length > 0 && caseL && caseL.checked !== true) {
-        manque.push('cocher la case d’autorisation d’utilisation de votre logo (ou retirer le fichier)');
-      }
-    } catch (e) { /* ignoré : le serveur contrôle aussi */ }
     if (!coche(EL.consentement)) {
       manque.push('cocher la case "accepter le traitement de vos données" indispensable pour que nous puissions traiter votre demande');
     }
@@ -230,9 +222,6 @@ $w.onReady(async () => {
       console.log('[LPC][F2] réponse du serveur', res, '| alerte interne :', res && res.notify);
       if (res && res.ok) {
         wixLocation.to(PAGE_MERCI);
-      } else if (res && res.reason === 'consentement-logo-requis') {
-        showErr('Merci de cocher la case d’autorisation d’utilisation de votre logo.');
-        bouton.enable();
       } else if (res && res.reason === 'logo-invalide') {
         showErr('Le logo n’a pas été accepté : merci de choisir une image (PNG, JPG ou WebP).');
         bouton.enable();
