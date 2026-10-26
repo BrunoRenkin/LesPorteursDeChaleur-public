@@ -14,7 +14,7 @@ import wixLocation from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
 
 // Version du code global (estampille, console : [LPC][MP]).
-const VERSION_MP = '2026-10-08-c';
+const VERSION_MP = '2026-10-26-a';
 
 // Redirection après connexion (Bruno, 08/10) : un membre qui se connecte depuis une page PUBLIQUE
 // (accueil, pages d'information, pages /auth/* de réinitialisation du mot de passe) arrive sur /mon-profil.
@@ -35,11 +35,19 @@ function segmentCourant() {
 }
 let segmentMemorise = segmentCourant();
 try { wixLocation.onChange(() => { const s = segmentCourant(); if (s) segmentMemorise = s; }); } catch (e) { /* ignoré */ }
+// Pages réservées au membre (parcours propre, formulaires « Membres uniquement », back-office).
+function pageReservee(segment) {
+  return PREFIXES_SANS_REDIRECTION.some((p) => segment === p || segment.indexOf(p) === 0);
+}
 function redirectionPermise(segment) {
-  const exclue = PREFIXES_SANS_REDIRECTION.some((p) => segment === p || segment.indexOf(p) === 0);
+  const exclue = pageReservee(segment);
   console.log('[LPC][MP] redirection après connexion : page « /' + segment + ' » ' + (exclue ? 'exclue' : 'autorisée'));
   return !exclue;
 }
+// Déconnexion (Bruno, 26/10) : depuis une page réservée au membre, retour à l'accueil ; depuis une page publique, on reste sur la page.
+// Même mécanisme que la connexion : drapeau de session, car Wix peut recharger la page.
+const CLE_DECONNEXION = 'lpc_redirection_apres_deconnexion';
+const PAGE_APRES_DECONNEXION = '/';
 // 08/10 : destination selon le profil. Un Accueillant (ou Partenaire) SANS organisation est envoyé vers le formulaire de son lieu (F2, F3) ;
 // les autres sur /mon-profil. En cas de doute (erreur, fiche absente) : /mon-profil.
 const PAGE_F2 = '/accueillir-des-porteur-de-chaleur';
@@ -71,6 +79,19 @@ function appliquerRedirectionEnAttente() {
   if (redirectionPermise(segmentCourant())) { console.log('[LPC][MP] redirection après connexion vers', dest); wixLocation.to(dest); }
 }
 
+// Au chargement, après une déconnexion : si la page où elle a eu lieu est réservée au membre, on la quitte.
+function appliquerRedirectionDeconnexion() {
+  let drapeau = null;
+  try { drapeau = session.getItem(CLE_DECONNEXION); session.removeItem(CLE_DECONNEXION); } catch (e) { return; }
+  if (!drapeau || authentication.loggedIn()) return;
+  if (Date.now() - Number(drapeau) > DUREE_DRAPEAU_MS) return;
+  const segment = segmentCourant();
+  if (pageReservee(segment)) {
+    console.log('[LPC][MP] déconnexion depuis une page réservée : retour vers', PAGE_APRES_DECONNEXION);
+    wixLocation.to(PAGE_APRES_DECONNEXION);
+  }
+}
+
 // Lien « Admin » de l'en-tête : masqué par défaut, affiché pour les seuls admins.
 // Confort d'affichage uniquement : /admin et ses web methods se protègent seuls.
 // Deux ID possibles (04/10) : #lienAdmin (pages admin) et #lienAdminHP (accueil : l'éditeur refuse un doublon d'ID avec l'autre menu).
@@ -92,7 +113,14 @@ async function majLienAdmin() {
 $w.onReady(() => {
   console.log('[LPC][MP] version du code global :', VERSION_MP, '· chemin :', (wixLocation.path || []).join('/'));
   appliquerRedirectionEnAttente();
+  appliquerRedirectionDeconnexion();
   majLienAdmin();
+  authentication.onLogout(() => {
+    const segment = segmentCourant() || segmentMemorise;
+    if (!pageReservee(segment)) { console.log('[LPC][MP] déconnexion depuis une page publique : on reste sur la page'); return; }
+    try { session.setItem(CLE_DECONNEXION, String(Date.now())); } catch (e) { console.warn('[LPC][MP] drapeau de déconnexion non posé :', e && e.message); }
+    wixLocation.to(PAGE_APRES_DECONNEXION);
+  });
   authentication.onLogin(async () => {
     majLienAdmin();
     try {
