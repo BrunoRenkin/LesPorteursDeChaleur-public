@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-10-28-c';   // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-10-28-d';   // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -583,15 +583,33 @@ async function relancer(ligne, image) {
       }[res.reason] || 'Impossible de préparer la relance.', COULEUR_ERREUR);
       return;
     }
+    const corps = String(res.corps || '');
+    console.log('[LPC][Admin] relance : texte reçu', { objet: String(res.objet || '').length, corps: corps.length });
+    if (!corps) { setTxt('#messageErreur', 'Le texte du message est vide : la relance est enregistrée mais le brouillon n’a pas pu être préparé (voir la console).', COULEUR_ERREUR); return; }
     ligne.relance = false;   // pas de second clic sur la même ligne
     if (totauxSite && totauxSite.aRelancer > 0) totauxSite.aRelancer -= 1;
-    const url = OUVERTURE_RELANCE === 'mailto'
-      ? 'mailto:' + encodeURIComponent(res.a).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(String(res.corps).replace(/\n/g, '\r\n'))
-      : 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
-        + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(res.corps);
-    setTxt('#messageErreur', 'Relance n°' + res.n + ' préparée (brouillon, rien n’est envoyé).', '#1E8449');
-    if (image) { try { image.html = '<p class="' + CLASSE_TEXTE + '">Relance préparée</p>'; } catch (e) { /* ignoré */ } }   // plus de second clic sur la cellule
-    wixLocation.to(url);
+    if (OUVERTURE_RELANCE === 'mailto') {
+      wixLocation.to('mailto:' + encodeURIComponent(res.a).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(corps.replace(/\n/g, '\r\n')));
+      setTxt('#messageErreur', 'Relance n°' + res.n + ' préparée (brouillon, rien n’est envoyé).', '#1E8449');
+      if (image) { try { image.html = '<p class="' + CLASSE_TEXTE + '">Relance préparée</p>'; } catch (e) { /* ignoré */ } }
+      return;
+    }
+    const url = 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
+      + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(corps);
+    console.log('[LPC][Admin] relance : adresse du brouillon', { longueur: url.length });
+    // Nouvelle fenêtre : même technique que « Mail au porteur » (✅ testée le 13/10) : `wixLocation.to` n'a pas de cible, on écrit un vrai lien <a target="_blank"> dans la cellule ; un second clic l'ouvre.
+    // Repli si le brouillon arrive vide : le texte est aussi copié dans le presse-papiers (⚠️ `copyToClipboard` non vérifié sur Wix, après un appel serveur le navigateur peut le refuser).
+    let note = '';
+    try {
+      if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') { await wixWindowFrontend.copyToClipboard(corps); note = 'Le texte a aussi été copié dans le presse-papiers. '; }
+    } catch (e) { console.warn('[LPC][Admin] relance : copie dans le presse-papiers KO :', e && e.message); }
+    try {
+      image.html = '<p class="' + CLASSE_TEXTE + '"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="color:inherit"><u>Ouvrir le mail</u></a></p>';
+      setTxt('#messageErreur', note + 'Relance n°' + res.n + ' enregistrée. Cliquez sur « Ouvrir le mail » (nouvelle fenêtre) ; rien n’est envoyé par le site.', '#1E8449');
+    } catch (e) {
+      console.warn('[LPC][Admin] relance : lien nouvelle fenêtre KO, repli même onglet :', e && e.message);
+      wixLocation.to(url);
+    }
   } catch (e) {
     console.error('[LPC][Admin] relance KO:', e);
     setTxt('#messageErreur', 'Impossible de préparer la relance, merci de réessayer dans un instant.', COULEUR_ERREUR);

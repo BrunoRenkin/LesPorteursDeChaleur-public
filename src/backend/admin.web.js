@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-b';   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-c';   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -1588,6 +1588,7 @@ export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}
     console.warn('[LPC][Admin] relance : enregistrement KO (champs relance_nb / relance_date / relance_stop créés ?) :', e && (e.message || e));
     return { ok: false, reason: 'enregistrement-ko' };
   }
+  console.log('[LPC][Admin] relance composée', { n, objet: msg.objet.length, corps: msg.corps.length });
   await journaliser(admin, 'relance', id, 'relance n°' + n + ' · brouillon seulement, rien envoyé');
   return { ok: true, version: VERSION, a: m.email, objet: msg.objet, corps: msg.corps, n };
 });
