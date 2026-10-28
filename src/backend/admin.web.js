@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-c';   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-e';   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -1528,7 +1528,14 @@ async function composerEmailPorteur(admin, porteurId) {
 // ─── relance d'une inscription incomplète (28/10) ────────────────────────
 // Vouvoiement, ton chaleureux (Bruno, 28/10). Texte destiné à un tiers : pas de tiret cadratin. Salutation « Cher Prénom, » ; sans prénom connu (cas courant : un compte créé par e-mail et mot de passe n'a pas de nom),
 // « Cher adresse@e-mail, » : Bruno lit le prénom dans l'adresse et corrige le brouillon avant l'envoi (décision du 28/10).
-function composerRelance(m, statuts, n) {
+// Signature (Bruno, 28/10 : « Les Porteurs de Chaleur ») lue dans le secret Wix LPC_SIGNATURE_RELANCE : le prénom de la fondatrice ne doit pas figurer dans le code (décision du 13/10, copie publique).
+const SECRET_SIGNATURE_RELANCE = 'LPC_SIGNATURE_RELANCE';
+const SIGNATURE_PAR_DEFAUT = 'Les Porteurs de Chaleur';
+async function signatureRelance() {
+  try { const s = await getSecret(SECRET_SIGNATURE_RELANCE); return s ? String(s).trim() : SIGNATURE_PAR_DEFAUT; }
+  catch (e) { return SIGNATURE_PAR_DEFAUT; }
+}
+function composerRelance(m, statuts, n, signature = SIGNATURE_PAR_DEFAUT) {
   const prenom = clean(m.prenom, 80);
   const sansOrg = estAccueillantSansOrg(m, statuts);
   const lien = SITE_PUBLIC + (sansOrg ? PAGE_RELANCE_ACCUEIL : PAGE_RELANCE_PROFIL);
@@ -1536,14 +1543,14 @@ function composerRelance(m, statuts, n) {
   const utilite = sansOrg ? 'Elle nous permet de connaître votre établissement.' : 'Elle nous permet de savoir comment vous souhaitez participer.';
   const l = ['Cher ' + (prenom || m.email) + ',', ''];
   if (n === 1) {
-    l.push('Merci d\'avoir créé un compte sur lesporteursdechaleur.com avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
+    l.push('Merci d\'avoir créé un compte sur Les Porteurs de Chaleur (' + SITE_PUBLIC + ') avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
     l.push('');
     l.push('Il reste une étape : ' + etape + '. ' + utilite + ' Vous pouvez la faire ici, en vous connectant avec la même adresse :');
     l.push(lien);
     l.push('');
     l.push('Si quelque chose a rendu l\'inscription difficile, nous aimerions le savoir. Nous sommes à votre écoute pour vous aider à la terminer, et votre témoignage nous permettrait de simplifier le parcours pour les prochaines personnes. Répondez simplement à ce message, ou proposez-nous un moment pour échanger de vive voix.');
   } else {
-    l.push('Nous revenons vers vous une dernière fois au sujet du compte créé avec votre adresse e-mail. Si le moment ne s\'y prête pas, aucun souci : nous ne vous écrirons plus à ce sujet.');
+    l.push('Nous revenons vers vous une dernière fois au sujet du compte créé sur Les Porteurs de Chaleur avec votre adresse e-mail. Si le moment ne s\'y prête pas, aucun souci : nous ne vous écrirons plus à ce sujet.');
     l.push('');
     l.push('Si vous le souhaitez, nous pouvons ' + etape + ' avec vous, par échange de messages ou de vive voix. Votre avis sur ce qui a compliqué l\'inscription nous serait aussi très précieux : il nous aide à simplifier le parcours pour celles et ceux qui viendront après vous.');
     l.push('');
@@ -1552,7 +1559,7 @@ function composerRelance(m, statuts, n) {
   }
   l.push('');
   l.push('Bien chaleureusement,');
-  l.push('Les Porteurs de Chaleur');
+  l.push(signature);
   return {
     objet: n === 1 ? 'Votre inscription aux Porteurs de Chaleur' : 'Votre inscription aux Porteurs de Chaleur : nous restons à votre écoute',
     corps: l.join('\n'),
@@ -1579,7 +1586,7 @@ export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}
   if (!etat.due) return { ok: false, reason: 'trop-tot' };
 
   const n = etat.nb + 1;
-  const msg = composerRelance(m, statuts, n);
+  const msg = composerRelance(m, statuts, n, await signatureRelance());
   try {
     const p = { ...m, relance_nb: n, relance_date: new Date(), relance_stop: n >= RELANCE_MAX };
     delete p.type; delete p.capacites; delete p.disponibilites;   // références intactes
