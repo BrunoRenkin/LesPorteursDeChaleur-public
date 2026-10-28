@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-a';   // 28/10 : adminRelance + filtre « À relancer » (inscriptions incomplètes)
+const VERSION = '2026-10-28-b';   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -221,7 +221,7 @@ async function lignesMembres() {
       email: m.email || '',
       telephone: m.telephone || '',
       localite: m.localite || '',
-      statuts: [...statuts, ...(emailNonVerifie ? [LIB_NON_VERIFIE] : [])].join(', '),
+      statuts: [...statuts, ...(emailNonVerifie ? [LIB_NON_VERIFIE] : []), ...(relance ? [FILTRE_RELANCE] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
       cartes: cartes ? `${encours} / ${max || '?'}` : '',
       ...dates(m),
