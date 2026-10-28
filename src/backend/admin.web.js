@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-e';   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-f';   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -174,7 +174,7 @@ async function comptesWixSansFiche(membres, items) {
 }
 
 // ─── relance des inscriptions incomplètes (28/10, demande de Bruno) ──────
-// Une personne a créé son compte mais n'a pas fait l'étape 2 (formulaire : capacités ET disponibilités, comme F1 ; un Accueillant sans organisme est aussi incomplet).
+// Une personne a créé son compte mais n'a pas fait l'étape 2 (formulaire du statut : voir profilIncomplet).
 // Cadence : 1re relance à J+2 de la création, 2e à J+10 (et 5 jours au moins après la 1re), puis plus rien. Rien n'est envoyé par le site : brouillon seulement.
 // État conservé dans la fiche `Membres` : relance_nb (Nombre), relance_date (Date et heure), relance_stop (Booléen) : champs créés par provision-collections/add-relance-membres.mjs.
 const RELANCE_DELAI_1 = 2;      // jours depuis la création de la fiche
@@ -188,7 +188,14 @@ const PAGE_RELANCE_PROFIL = '/mon-profil';                         // formulaire
 const PAGE_RELANCE_ACCUEIL = '/accueillir-des-porteur-de-chaleur'; // F2
 const estTest = (m) => /\+test|^test/i.test(String(m.email || '')) || /^test/i.test(String(m.prenom || '')) || /^test/i.test(String(m.nom || ''));
 const estAccueillantSansOrg = (m, statuts) => statuts.some((s) => sansAccents(s) === 'accueillant') && idsOf(m.organisation_id).length === 0;
-const profilIncomplet = (m, statuts) => asArr(m.capacites).filter(Boolean).length === 0 || asArr(m.disponibilites).filter(Boolean).length === 0 || estAccueillantSansOrg(m, statuts);
+const aStatut = (statuts, nom) => statuts.some((s) => sansAccents(s) === nom);
+// Règle corrigée le 28/10 (6 faux positifs : des Accueillants avec organisme, sans capacité ni disponibilité, car F2 ne les demande pas) : l'étape 2 dépend du statut.
+//   sans statut = rien rempli (incomplet) ; Porteur = au moins une capacité ET une disponibilité (F1) ; Accueillant = organisme lié (F2) ; Partenaire seul et autres statuts = non relancés (⚠️ fin d'étape non définie, l'organisme est facultatif depuis /mon-profil).
+const profilIncomplet = (m, statuts) => {
+  if (!statuts.length) return true;
+  if (aStatut(statuts, 'porteur') && (asArr(m.capacites).filter(Boolean).length === 0 || asArr(m.disponibilites).filter(Boolean).length === 0)) return true;
+  return estAccueillantSansOrg(m, statuts);
+};
 
 /** État de relance d'une fiche (références `type`, `capacites`, `disponibilites` incluses) : { nb, incomplet, due }. */
 function relanceEtat(m, statuts, maintenant = Date.now()) {
