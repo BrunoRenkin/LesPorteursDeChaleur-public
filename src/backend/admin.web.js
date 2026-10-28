@@ -1528,7 +1528,7 @@ async function composerEmailPorteur(admin, porteurId) {
 // ─── relance d'une inscription incomplète (28/10) ────────────────────────
 // Vouvoiement, ton chaleureux (Bruno, 28/10). Texte destiné à un tiers : pas de tiret cadratin. Salutation « Cher Prénom, » ; sans prénom connu (cas courant : un compte créé par e-mail et mot de passe n'a pas de nom),
 // « Cher adresse@e-mail, » : Bruno lit le prénom dans l'adresse et corrige le brouillon avant l'envoi (décision du 28/10).
-// Signature (Bruno, 28/10 : « Les Porteurs de Chaleur ») lue dans le secret Wix LPC_SIGNATURE_RELANCE : le prénom de la fondatrice ne doit pas figurer dans le code (décision du 13/10, copie publique).
+// Signature (Bruno, 28/10 : « <nom de la signataire> pour Les Porteurs de Chaleur ») lue dans le secret Wix LPC_SIGNATURE_RELANCE : le nom de la fondatrice ne doit pas figurer dans le code (décision du 13/10, copie publique).
 const SECRET_SIGNATURE_RELANCE = 'LPC_SIGNATURE_RELANCE';
 const SIGNATURE_PAR_DEFAUT = 'Les Porteurs de Chaleur';
 async function signatureRelance() {
