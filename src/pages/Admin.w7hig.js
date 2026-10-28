@@ -25,9 +25,9 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
-import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur } from 'backend/admin.web';
+import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-10-13-c';   // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-10-28-a';   // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -250,6 +250,16 @@ function remplirItem($item, d) {
     c.onClick(() => { if (onglet === 'membres' && d.emailPossible === true && d.lienPret !== true) envoyerEmailPorteur(c, d); });
     c.show();
   });
+  safe('Relance (#Relance, onglet Membres)', () => {
+    // 28/10 (demande de Bruno) : image #Relance, ajoutée au modèle de ligne ; affichée pour les seules personnes à relancer aujourd'hui (d.relance, calculé par le serveur)
+    const r = $item('#Relance');
+    if (!r || typeof r.onClick !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] #Relance absent du modèle de ligne (image à créer dans l\'éditeur)'); } return; }
+    const oui = onglet === 'membres' && !d.nonValide && d.relance === true;
+    if (!oui) { if (typeof r.hide === 'function') r.hide(); return; }
+    try { r.alt = 'Relancer cette personne'; } catch (e) { /* ignoré */ }
+    r.onClick(() => { if (onglet === 'membres' && d.relance === true) relancer(d, r); });
+    if (typeof r.show === 'function') r.show();
+  });
 }
 
 $w.onReady(async () => {
@@ -454,7 +464,7 @@ async function charger(nouvelOnglet) {
     const filtree = Boolean(fc.recherche || fc.filtre);
     // 12/10 : totaux du SITE dans tous les onglets ; liste filtrée : nombre de lignes affichées ajouté
     setTxt(idTotaux(), totauxSite
-      ? texteTotaux(totauxSite) + (filtree ? ' · affichés : ' + res.lignes.length : '')
+      ? texteTotaux(totauxSite) + ((totauxSite.aRelancer || 0) > 0 ? ' · à relancer : ' + totauxSite.aRelancer : '') + (filtree ? ' · affichés : ' + res.lignes.length : '')   // 28/10 : « à relancer : N » (filtre « À relancer » dans la liste Membres)
       : `${res.lignes.length} ${res.lignes.length > 1 ? plusieurs : un} et ${nbJum} jumelage${nbJum > 1 ? 's' : ''}`);
     // 12/10 : cartes promises (somme des « nombre de cartes » des porteurs de la liste), onglet Membres seulement
     montrer('#CompteurCartes', false);   // 12/10 : compteur de cartes abandonné (le total des cartes est dans #TotauxMembresetJumelage)
@@ -546,6 +556,45 @@ async function envoyerEmailPorteur(cellule, ligne) {
     console.error('[LPC][Admin] e-mail porteur KO:', e);
     setTxt('#messageErreur', 'Impossible de préparer l’e-mail, merci de réessayer dans un instant.', COULEUR_ERREUR);
   } finally { emailEnCours = false; }
+}
+
+// 28/10 : « Relancer » une inscription incomplète. 'gmail' = fenêtre de rédaction du compte LPC (MÊME onglet : la page /admin est quittée) ;
+// 'mailto' = programme de messagerie par défaut de l'ordinateur (la page /admin reste ouverte, mais le compte d'envoi est celui du programme).
+const OUVERTURE_RELANCE = 'gmail';
+let relanceSignale = false;
+let relanceEnCours = false;
+async function relancer(ligne, image) {
+  if (relanceEnCours || !ligne) return;
+  relanceEnCours = true;
+  setTxt('#messageErreur', '');
+  try {
+    const res = (await adminRelance({ membre: ligne.id })) || {};
+    console.log('[LPC][Admin] relance', { ok: res.ok, reason: res.reason, n: res.n });
+    if (res.refuse) { refuse(); return; }
+    if (!res.ok) {
+      setTxt('#messageErreur', {
+        'introuvable': 'Fiche introuvable.',
+        'pas-d-email': 'Cette personne n’a pas d’adresse e-mail enregistrée.',
+        'profil-complet': 'Le profil de cette personne est complet : pas de relance.',
+        'relances-terminees': 'Deux relances ont déjà été faites : plus de relance pour cette personne.',
+        'trop-tot': 'Trop tôt pour cette relance : le délai n’est pas écoulé.',
+        'enregistrement-ko': 'La relance n’a pas pu être enregistrée (champs relance_nb, relance_date et relance_stop créés dans le CMS ?) : brouillon non ouvert.',
+      }[res.reason] || 'Impossible de préparer la relance.', COULEUR_ERREUR);
+      return;
+    }
+    ligne.relance = false;   // pas de second clic sur la même ligne
+    if (totauxSite && totauxSite.aRelancer > 0) totauxSite.aRelancer -= 1;
+    const url = OUVERTURE_RELANCE === 'mailto'
+      ? 'mailto:' + encodeURIComponent(res.a).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(String(res.corps).replace(/\n/g, '\r\n'))
+      : 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
+        + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(res.corps);
+    setTxt('#messageErreur', 'Relance n°' + res.n + ' préparée (brouillon, rien n’est envoyé).', '#1E8449');
+    if (image && typeof image.hide === 'function') image.hide();
+    wixLocation.to(url);
+  } catch (e) {
+    console.error('[LPC][Admin] relance KO:', e);
+    setTxt('#messageErreur', 'Impossible de préparer la relance, merci de réessayer dans un instant.', COULEUR_ERREUR);
+  } finally { relanceEnCours = false; }
 }
 
 async function envoyerLien(ligne) {

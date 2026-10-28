@@ -21,6 +21,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *    (06/10 suite : champ CMS `infosimportantes` ; listes /admin et /adminjumelages : anciennes colonnes de santé remplacées par « Infos importantes », filtres retirés)
  *    (06/10 : résidents = champ texte `infosimportantes` à la place des anciennes cases de santé)
  *    (03/10 : adminEnregistrerMembre gère la PHOTO : ajout, remplacement, retrait, avec vérification du compte Wix)
+ *    adminRelance({ membre })                    liste Membres de /admin (28/10) : relance d'une inscription incomplète (J+2, J+10, 2 maximum) : enregistre la relance et renvoie le brouillon, rien n'est envoyé, JOURNALISÉ
  *    adminEmailPorteurCourant({ ticket })        page /adminprofil (04/10) : même e-mail, porteur = celui du ticket « membres » (aucun identifiant côté page)
  *    adminEmailPorteur({ resident | porteur })   page /adminjumelages (bouton de LIGNE, 04/10) : e-mail de jumelage d'un porteur dont le quota est rempli (brouillon, rien n'est envoyé), JOURNALISÉ
  *    adminJumelageDonnees({ porteur })           page /adminjumelages : porteurs, résidents et actions possibles, JOURNALISÉ
@@ -60,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-13-b';
+const VERSION = '2026-10-28-a';   // 28/10 : adminRelance + filtre « À relancer » (inscriptions incomplètes)
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -172,9 +173,37 @@ async function comptesWixSansFiche(membres, items) {
   }
 }
 
+// ─── relance des inscriptions incomplètes (28/10, demande de Bruno) ──────
+// Une personne a créé son compte mais n'a pas fait l'étape 2 (formulaire : capacités ET disponibilités, comme F1 ; un Accueillant sans organisme est aussi incomplet).
+// Cadence : 1re relance à J+2 de la création, 2e à J+10 (et 5 jours au moins après la 1re), puis plus rien. Rien n'est envoyé par le site : brouillon seulement.
+// État conservé dans la fiche `Membres` : relance_nb (Nombre), relance_date (Date et heure), relance_stop (Booléen) : champs créés par provision-collections/add-relance-membres.mjs.
+const RELANCE_DELAI_1 = 2;      // jours depuis la création de la fiche
+const RELANCE_DELAI_2 = 10;
+const RELANCE_ECART_MIN = 5;    // jours minimum entre deux relances
+const RELANCE_MAX = 2;
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const FILTRE_RELANCE = 'À relancer';
+const SITE_PUBLIC = 'https://www.lesporteursdechaleur.com';
+const PAGE_RELANCE_PROFIL = '/mon-profil';                         // formulaire générique : propose toutes les capacités à un membre sans statut et en déduit les statuts
+const PAGE_RELANCE_ACCUEIL = '/accueillir-des-porteur-de-chaleur'; // F2
+const estTest = (m) => /\+test|^test/i.test(String(m.email || '')) || /^test/i.test(String(m.prenom || '')) || /^test/i.test(String(m.nom || ''));
+const estAccueillantSansOrg = (m, statuts) => statuts.some((s) => sansAccents(s) === 'accueillant') && idsOf(m.organisation_id).length === 0;
+const profilIncomplet = (m, statuts) => asArr(m.capacites).filter(Boolean).length === 0 || asArr(m.disponibilites).filter(Boolean).length === 0 || estAccueillantSansOrg(m, statuts);
+
+/** État de relance d'une fiche (références `type`, `capacites`, `disponibilites` incluses) : { nb, incomplet, due }. */
+function relanceEtat(m, statuts, maintenant = Date.now()) {
+  const nb = Number(m.relance_nb) || 0;
+  const incomplet = !!m.email && !estTest(m) && profilIncomplet(m, statuts);
+  if (!incomplet || m.relance_stop === true) return { nb, incomplet, due: false };
+  const age = (maintenant - new Date(m._createdDate).getTime()) / JOUR_MS;
+  const depuis = m.relance_date ? (maintenant - new Date(m.relance_date).getTime()) / JOUR_MS : Infinity;
+  const due = nb === 0 ? age >= RELANCE_DELAI_1 : nb === 1 ? age >= RELANCE_DELAI_2 && depuis >= RELANCE_ECART_MIN : false;
+  return { nb, incomplet, due };
+}
+
 async function lignesMembres() {
   const [membres, orgs, j] = await Promise.all([
-    tout('Membres', 'type', 'capacites'), tout('Organisations'), jumelagesEnCours(),
+    tout('Membres', 'type', 'capacites', 'disponibilites'), tout('Organisations'), jumelagesEnCours(),
   ]);
   const nomOrg = new Map(orgs.map((o) => [o._id, o.nom || '']));
   const itemsWix = await tousMembresWix();
@@ -185,6 +214,7 @@ async function lignesMembres() {
     const cartes = ecrit(m.capacites);
     const max = Number(m.nbResidentsMax) || 0;
     const encours = j.parPorteur.get(m._id) || 0;
+    const relance = relanceEtat(m, statuts).due;   // 28/10 : « Relancer » (#Relance) affiché pour les seules personnes à relancer aujourd'hui ; recontrôlé par le serveur au clic
     return {
       _id: m._id,
       nom: `${m.prenom || ''} ${m.nom || ''}`.trim() || m.email || '(sans nom)',   // 08/10 : sans prénom ni nom, l'e-mail (lien mailto) sert de nom
@@ -198,11 +228,12 @@ async function lignesMembres() {
       _jum: encours,
       emailNonVerifie,
       emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
-      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : ''].filter(Boolean),
+      relance,
+      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
   const nonValides = await comptesWixSansFiche(membres, itemsWix);
-  return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', LIB_NON_VERIFIE, FILTRE_SANS_PROFIL] };
+  return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', LIB_NON_VERIFIE, FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
 }
 
 async function lignesOrganismes() {
@@ -286,7 +317,7 @@ async function lignesFiltrees(params = {}) {
   const gardees = lignes.filter((l) => {
     if (filtre !== TOUS && !l.filtres.some((f) => sansAccents(f) === filtre)) return false;
     if (!q) return true;
-    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible').map(([, v]) => v).join(' '));
+    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance').map(([, v]) => v).join(' '));
     return q.split(/\s+/).every((mot) => meule.includes(mot));
   });
   gardees.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -298,12 +329,14 @@ async function lignesFiltrees(params = {}) {
 /** 12/10 : totaux du SITE (membres, cartes promises, résidents actifs, jumelages en cours), affichés dans #TotauxMembresetJumelage des pages admin. */
 export const adminTotaux = webMethod(Permissions.SiteMember, async () => {
   try { await exigerAdmin('totaux'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
-  const [membres, residents, j] = await Promise.all([tout('Membres', 'capacites'), tout('Residents'), jumelagesEnCours()]);
+  const [membres, residents, j] = await Promise.all([tout('Membres', 'type', 'capacites', 'disponibilites'), tout('Residents'), jumelagesEnCours()]);
   const actifs = new Set(residents.filter((r) => r.actif !== false).map((r) => r._id));
+  // 28/10 : nombre de personnes à relancer aujourd'hui (même règle que le filtre « À relancer » de la liste Membres), affiché dans les totaux de /admin
+  const aRelancer = membres.filter((m) => relanceEtat(m, asArr(m.type).map((s) => s && s.statut).filter(Boolean)).due).length;
   const cartes = membres.reduce((n, m) => n + (ecrit(m.capacites) ? (Number(m.nbResidentsMax) || 0) : 0), 0);
   let jumelages = 0;
   j.parResident.forEach((n, id) => { if (actifs.has(id)) jumelages += n; });
-  return { ok: true, membres: membres.length, cartes, residents: actifs.size, jumelages };
+  return { ok: true, membres: membres.length, cartes, residents: actifs.size, jumelages, aRelancer };
 });
 
 /** Vrai/faux pour l'affichage du lien « Admin » : aucune donnée, aucun journal. */
@@ -321,7 +354,7 @@ export const adminExport = webMethod(Permissions.SiteMember, async (params = {})
   let admin;
   try { admin = await exigerAdmin('export'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
   const { onglet, lignes } = await lignesFiltrees(params);
-  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible') : [];
+  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance') : [];
   const csv = [cles.map(csvCell).join(';'), ...lignes.map((l) => cles.map((k) => csvCell(l[k])).join(';'))].join('\n');
   const emails = onglet === 'membres' ? lignes.map((l) => l.email).filter(Boolean).join('; ') : '';
   // Un export = une extraction de données personnelles : toujours tracé.
@@ -1491,6 +1524,73 @@ async function composerEmailPorteur(admin, porteurId) {
     sansAccord,
   };
 }
+
+// ─── relance d'une inscription incomplète (28/10) ────────────────────────
+// Vouvoiement, ton chaleureux (Bruno, 28/10). Texte destiné à un tiers : pas de tiret cadratin. Salutation « Cher Prénom, » ; sans prénom connu (cas courant : un compte créé par e-mail et mot de passe n'a pas de nom),
+// « Cher adresse@e-mail, » : Bruno lit le prénom dans l'adresse et corrige le brouillon avant l'envoi (décision du 28/10).
+function composerRelance(m, statuts, n) {
+  const prenom = clean(m.prenom, 80);
+  const sansOrg = estAccueillantSansOrg(m, statuts);
+  const lien = SITE_PUBLIC + (sansOrg ? PAGE_RELANCE_ACCUEIL : PAGE_RELANCE_PROFIL);
+  const etape = sansOrg ? 'présenter votre établissement' : 'compléter votre profil';
+  const utilite = sansOrg ? 'Elle nous permet de connaître votre établissement.' : 'Elle nous permet de savoir comment vous souhaitez participer.';
+  const l = ['Cher ' + (prenom || m.email) + ',', ''];
+  if (n === 1) {
+    l.push('Merci d\'avoir créé un compte sur lesporteursdechaleur.com avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
+    l.push('');
+    l.push('Il reste une étape : ' + etape + '. ' + utilite + ' Vous pouvez la faire ici, en vous connectant avec la même adresse :');
+    l.push(lien);
+    l.push('');
+    l.push('Si quelque chose a rendu l\'inscription difficile, nous aimerions le savoir. Nous sommes à votre écoute pour vous aider à la terminer, et votre témoignage nous permettrait de simplifier le parcours pour les prochaines personnes. Répondez simplement à ce message, ou proposez-nous un moment pour échanger de vive voix.');
+  } else {
+    l.push('Nous revenons vers vous une dernière fois au sujet du compte créé avec votre adresse e-mail. Si le moment ne s\'y prête pas, aucun souci : nous ne vous écrirons plus à ce sujet.');
+    l.push('');
+    l.push('Si vous le souhaitez, nous pouvons ' + etape + ' avec vous, par échange de messages ou de vive voix. Votre avis sur ce qui a compliqué l\'inscription nous serait aussi très précieux : il nous aide à simplifier le parcours pour celles et ceux qui viendront après vous.');
+    l.push('');
+    l.push('Pour reprendre l\'inscription vous-même :');
+    l.push(lien);
+  }
+  l.push('');
+  l.push('Bien chaleureusement,');
+  l.push('Les Porteurs de Chaleur');
+  return {
+    objet: n === 1 ? 'Votre inscription aux Porteurs de Chaleur' : 'Votre inscription aux Porteurs de Chaleur : nous restons à votre écoute',
+    corps: l.join('\n'),
+  };
+}
+
+/**
+ * Clic sur #Relance (liste Membres de /admin) : recontrôle que la personne est à relancer, ENREGISTRE la relance (brouillon ouvert, le site n'envoie rien),
+ * puis renvoie le brouillon. Le compteur est incrémenté ici : une relance abandonnée dans Gmail compte quand même (corrigeable dans le CMS).
+ */
+export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}) => {
+  let admin;
+  try { admin = await exigerAdmin('relance'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
+  const id = clean(params.membre, 60);
+  if (!id) return { ok: false, reason: 'introuvable' };
+  let m = null;
+  try { m = (await wixData.query('Membres').eq('_id', id).include('type', 'capacites', 'disponibilites').limit(1).find({ suppressAuth: true })).items[0] || null; } catch (e) { m = null; }
+  if (!m) return { ok: false, reason: 'introuvable' };
+  if (!m.email) return { ok: false, reason: 'pas-d-email' };
+  const statuts = asArr(m.type).map((s) => s && s.statut).filter(Boolean);
+  const etat = relanceEtat(m, statuts);
+  if (!etat.incomplet) return { ok: false, reason: 'profil-complet' };
+  if (m.relance_stop === true || etat.nb >= RELANCE_MAX) return { ok: false, reason: 'relances-terminees' };
+  if (!etat.due) return { ok: false, reason: 'trop-tot' };
+
+  const n = etat.nb + 1;
+  const msg = composerRelance(m, statuts, n);
+  try {
+    const p = { ...m, relance_nb: n, relance_date: new Date(), relance_stop: n >= RELANCE_MAX };
+    delete p.type; delete p.capacites; delete p.disponibilites;   // références intactes
+    await wixData.update('Membres', p, { suppressAuth: true });
+  } catch (e) {
+    console.warn('[LPC][Admin] relance : enregistrement KO (champs relance_nb / relance_date / relance_stop créés ?) :', e && (e.message || e));
+    return { ok: false, reason: 'enregistrement-ko' };
+  }
+  await journaliser(admin, 'relance', id, 'relance n°' + n + ' · brouillon seulement, rien envoyé');
+  return { ok: true, version: VERSION, a: m.email, objet: msg.objet, corps: msg.corps, n };
+});
 
 /**
  * Depuis /adminorganisme (origine « organisme », ticket « organismes ») ou /adminprofil (origine « porteur », ticket
