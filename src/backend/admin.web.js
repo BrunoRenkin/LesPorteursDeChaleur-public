@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-f';   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-g';   // 28/10 (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -197,6 +197,16 @@ const profilIncomplet = (m, statuts) => {
   return estAccueillantSansOrg(m, statuts);
 };
 
+/** « 28/10/2026 14:35 » (heure de Bruxelles) ; repli sur la date seule si Intl n'accepte pas le fuseau. */
+function dateHeure(d) {
+  if (!d) return '';
+  try {
+    const p = new Intl.DateTimeFormat('fr-BE', { timeZone: 'Europe/Brussels', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(d));
+    const g = (t) => (p.find((x) => x.type === t) || {}).value || '';
+    return g('day') + '/' + g('month') + '/' + g('year') + ' ' + g('hour') + ':' + g('minute');
+  } catch (e) { return jour(d); }
+}
+
 /** État de relance d'une fiche (références `type`, `capacites`, `disponibilites` incluses) : { nb, incomplet, due }. */
 function relanceEtat(m, statuts, maintenant = Date.now()) {
   const nb = Number(m.relance_nb) || 0;
@@ -221,22 +231,26 @@ async function lignesMembres() {
     const cartes = ecrit(m.capacites);
     const max = Number(m.nbResidentsMax) || 0;
     const encours = j.parPorteur.get(m._id) || 0;
-    const relance = relanceEtat(m, statuts).due;   // 28/10 : « Relancer » (#Relance) affiché pour les seules personnes à relancer aujourd'hui ; recontrôlé par le serveur au clic
+    const etatRelance = relanceEtat(m, statuts);
+    const relance = etatRelance.due;   // 28/10 : « Relancer » affiché pour les personnes à relancer aujourd'hui ; recontrôlé par le serveur au clic
+    // 28/10 (Bruno) : une personne déjà relancée et toujours incomplète RESTE dans la liste « À relancer » avec le statut « Relance n°X · date heure », cliquable : le clic rouvre le brouillon de cette relance (sans la recompter)
+    const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(m.relance_date) : '';
+    const relanceRouvrir = !relance && etatRelance.nb >= 1 && etatRelance.incomplet;
     return {
       _id: m._id,
       nom: `${m.prenom || ''} ${m.nom || ''}`.trim() || m.email || '(sans nom)',   // 08/10 : sans prénom ni nom, l'e-mail (lien mailto) sert de nom
       email: m.email || '',
       telephone: m.telephone || '',
       localite: m.localite || '',
-      statuts: [...statuts, ...(emailNonVerifie ? [LIB_NON_VERIFIE] : []), ...(relance ? [FILTRE_RELANCE] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
+      statuts: [...statuts, ...(emailNonVerifie ? [LIB_NON_VERIFIE] : []), ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
       cartes: cartes ? `${encours} / ${max || '?'}` : '',
       ...dates(m),
       _jum: encours,
       emailNonVerifie,
       emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
-      relance,
-      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance ? FILTRE_RELANCE : ''].filter(Boolean),
+      relance, relanceRouvrir, relanceTexte,
+      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
   const nonValides = await comptesWixSansFiche(membres, itemsWix);
@@ -324,7 +338,7 @@ async function lignesFiltrees(params = {}) {
   const gardees = lignes.filter((l) => {
     if (filtre !== TOUS && !l.filtres.some((f) => sansAccents(f) === filtre)) return false;
     if (!q) return true;
-    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance').map(([, v]) => v).join(' '));
+    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte').map(([, v]) => v).join(' '));
     return q.split(/\s+/).every((mot) => meule.includes(mot));
   });
   gardees.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -361,7 +375,7 @@ export const adminExport = webMethod(Permissions.SiteMember, async (params = {})
   let admin;
   try { admin = await exigerAdmin('export'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
   const { onglet, lignes } = await lignesFiltrees(params);
-  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance') : [];
+  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte') : [];
   const csv = [cles.map(csvCell).join(';'), ...lignes.map((l) => cles.map((k) => csvCell(l[k])).join(';'))].join('\n');
   const emails = onglet === 'membres' ? lignes.map((l) => l.email).filter(Boolean).join('; ') : '';
   // Un export = une extraction de données personnelles : toujours tracé.
@@ -1589,6 +1603,12 @@ export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}
   const statuts = asArr(m.type).map((s) => s && s.statut).filter(Boolean);
   const etat = relanceEtat(m, statuts);
   if (!etat.incomplet) return { ok: false, reason: 'profil-complet' };
+  if (params.rouvrir === true) {   // 28/10 (Bruno) : rouvre le brouillon de la dernière relance, SANS la recompter
+    if (etat.nb < 1) return { ok: false, reason: 'pas-de-relance' };
+    const rouvert = composerRelance(m, statuts, etat.nb, await signatureRelance());
+    await journaliser(admin, 'relance-rouvrir', id, 'brouillon de la relance n°' + etat.nb + ' rouvert · rien envoyé');
+    return { ok: true, version: VERSION, a: m.email, objet: rouvert.objet, corps: rouvert.corps, n: etat.nb, rouvert: true };
+  }
   if (m.relance_stop === true || etat.nb >= RELANCE_MAX) return { ok: false, reason: 'relances-terminees' };
   if (!etat.due) return { ok: false, reason: 'trop-tot' };
 
