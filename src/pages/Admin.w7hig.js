@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-10-28-b';   // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-10-28-c';   // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -250,15 +250,16 @@ function remplirItem($item, d) {
     c.onClick(() => { if (onglet === 'membres' && d.emailPossible === true && d.lienPret !== true) envoyerEmailPorteur(c, d); });
     c.show();
   });
-  safe('Relance (#Relance, onglet Membres)', () => {
-    // 28/10 (demande de Bruno) : image #Relance, ajoutée au modèle de ligne ; affichée pour les seules personnes à relancer aujourd'hui (d.relance, calculé par le serveur)
-    const r = $item('#Relance');
-    if (!r || typeof r.onClick !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] #Relance absent du modèle de ligne (image à créer dans l\'éditeur)'); } return; }
-    const oui = onglet === 'membres' && !d.nonValide && d.relance === true;
-    if (!oui) { if (typeof r.hide === 'function') r.hide(); return; }
-    try { r.alt = 'Relancer cette personne'; } catch (e) { /* ignoré */ }
-    r.onClick(() => { if (onglet === 'membres' && d.relance === true) relancer(d, r); });
-    if (typeof r.show === 'function') r.show();
+  safe('Relance (lien « Relancer » en #c2, onglet Membres)', () => {
+    // 28/10 (Bruno) : l'image #Relance restait visible sur toutes les lignes malgré « masquée par défaut » (même défaut que les boutons de ligne, §4 « Pièges du 05/10 »).
+    // Un TEXTE de ligne se masque et s'affiche correctement : lien « Relancer » dans #c2 (Téléphone, vide pour une inscription incomplète), pour les seules personnes à relancer aujourd'hui (d.relance, calculé par le serveur).
+    // Les autres lignes gardent le contenu normal de la cellule. Repli sur #c9 (libre sur l'onglet Membres) si la personne a un téléphone enregistré.
+    if (!(onglet === 'membres' && !d.nonValide && d.relance === true)) return;
+    const cell = $item(d.telephone ? '#c9' : '#c2');
+    if (!cell || typeof cell.onClick !== 'function' || typeof cell.hide !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] cellule de relance (#c2 / #c9) absente du modèle de ligne'); } return; }
+    cell.html = '<p class="' + CLASSE_TEXTE + '"><u>Relancer</u></p>';
+    cell.onClick(() => { if (onglet === 'membres' && d.relance === true) relancer(d, cell); });
+    cell.show();
   });
 }
 
@@ -589,7 +590,7 @@ async function relancer(ligne, image) {
       : 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
         + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(res.corps);
     setTxt('#messageErreur', 'Relance n°' + res.n + ' préparée (brouillon, rien n’est envoyé).', '#1E8449');
-    if (image && typeof image.hide === 'function') image.hide();
+    if (image) { try { image.html = '<p class="' + CLASSE_TEXTE + '">Relance préparée</p>'; } catch (e) { /* ignoré */ } }   // plus de second clic sur la cellule
     wixLocation.to(url);
   } catch (e) {
     console.error('[LPC][Admin] relance KO:', e);
