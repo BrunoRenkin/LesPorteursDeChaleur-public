@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-10-28-e';   // 28/10 (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-10-28-f';   // 28/10 (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -258,12 +258,12 @@ function remplirItem($item, d) {
     if (!(onglet === 'membres' && !d.nonValide && (d.relance === true || d.relanceRouvrir === true))) return;
     const cell = $item(d.telephone ? '#c9' : '#c2');
     if (!cell || typeof cell.onClick !== 'function' || typeof cell.hide !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] cellule de relance (#c2 / #c9) absente du modèle de ligne'); } return; }
-    cell.html = '<p class="' + CLASSE_TEXTE + '"><u>' + esc(d.relance === true ? 'Relancer' : d.relanceTexte) + '</u></p>';
-    cell.onClick(() => {
-      if (onglet !== 'membres') return;
-      if (d.relance === true) relancer(d, cell, false);
-      else if (d.relanceRouvrir === true) relancer(d, cell, true);
-    });
+    // 28/10 (Bruno) : UN SEUL clic. Le lien Gmail (brouillon joint à la ligne par le serveur) est déjà dans la cellule : c'est le navigateur qui l'ouvre, dans une fenêtre séparée.
+    // Le clic sur une ligne « Relancer » enregistre en plus la relance (adminRelance) ; sur une ligne « Relance n°X · date », il ouvre seulement le brouillon, sans recompter.
+    const url = urlGmailRelance(d.relanceMail);
+    if (!url) { console.log('[LPC][Admin] relance : brouillon absent de la ligne (backend admin.web.js à jour ?)'); return; }
+    cell.html = htmlLienMail(url, d.relance === true ? 'Relancer' : d.relanceTexte);
+    cell.onClick(() => { if (onglet === 'membres' && d.relance === true) relancer(d, cell); });
     cell.show();
   });
 }
@@ -564,62 +564,48 @@ async function envoyerEmailPorteur(cellule, ligne) {
   } finally { emailEnCours = false; }
 }
 
-// 28/10 : « Relancer » une inscription incomplète. 'gmail' = fenêtre de rédaction du compte LPC (MÊME onglet : la page /admin est quittée) ;
-// 'mailto' = programme de messagerie par défaut de l'ordinateur (la page /admin reste ouverte, mais le compte d'envoi est celui du programme).
-const OUVERTURE_RELANCE = 'gmail';
+// 28/10 : « Relancer » une inscription incomplète. Un seul clic (Bruno) : le lien Gmail est écrit dans la cellule dès l'affichage de la liste (brouillon joint à la ligne par le serveur) ;
+// le navigateur l'ouvre lui-même. wixLocation.to n'a pas de cible et une ouverture lancée après un appel serveur serait bloquée (voir NOUVEL_ONGLET plus haut).
+// FENETRE_RELANCE : demande une fenêtre séparée (pas un onglet) par un attribut onclick ; ⚠️ Wix peut le retirer du HTML d'un texte : le lien reste alors un target="_blank" (nouvel onglet).
+const FENETRE_RELANCE = true;
 let relanceSignale = false;
 let relanceEnCours = false;
-async function relancer(ligne, image, rouvrir = false) {   // rouvrir = true : brouillon de la relance déjà enregistrée, sans la recompter
-  if (relanceEnCours || !ligne) return;
+function urlGmailRelance(mail) {
+  if (!mail || !mail.a || !mail.corps) return '';
+  return 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
+    + 'view=cm&fs=1&to=' + encodeURIComponent(mail.a) + '&su=' + encodeURIComponent(mail.objet || '') + '&body=' + encodeURIComponent(mail.corps);
+}
+function htmlLienMail(url, intitule) {
+  const fenetre = FENETRE_RELANCE ? ' onclick="window.open(this.href,\'lpc_relance\',\'popup=yes,width=900,height=760\');return false;"' : '';
+  return '<p class="' + CLASSE_TEXTE + '"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"' + fenetre + ' style="color:inherit"><u>' + esc(intitule) + '</u></a></p>';
+}
+/** Clic sur « Relancer » : le brouillon est déjà ouvert par le lien ; on ENREGISTRE la relance (compteur + date) et la cellule passe à « Relance n°X · date heure ». */
+async function relancer(ligne, cellule) {
+  if (relanceEnCours || !ligne || ligne.relance !== true) return;
   relanceEnCours = true;
   setTxt('#messageErreur', '');
   try {
-    const res = (await adminRelance({ membre: ligne.id, rouvrir })) || {};
+    const res = (await adminRelance({ membre: ligne.id })) || {};
     console.log('[LPC][Admin] relance', { ok: res.ok, reason: res.reason, n: res.n });
     if (res.refuse) { refuse(); return; }
     if (!res.ok) {
-      setTxt('#messageErreur', {
+      setTxt('#messageErreur', ({
         'introuvable': 'Fiche introuvable.',
         'pas-d-email': 'Cette personne n’a pas d’adresse e-mail enregistrée.',
         'profil-complet': 'Le profil de cette personne est complet : pas de relance.',
         'relances-terminees': 'Deux relances ont déjà été faites : plus de relance pour cette personne.',
         'trop-tot': 'Trop tôt pour cette relance : le délai n’est pas écoulé.',
-        'pas-de-relance': 'Aucune relance n’a encore été enregistrée pour cette personne.',
-        'enregistrement-ko': 'La relance n’a pas pu être enregistrée (champs relance_nb, relance_date et relance_stop créés dans le CMS ?) : brouillon non ouvert.',
-      }[res.reason] || 'Impossible de préparer la relance.', COULEUR_ERREUR);
+        'enregistrement-ko': 'La relance n’a pas pu être enregistrée (champs relance_nb, relance_date et relance_stop créés dans le CMS ?).',
+      }[res.reason] || 'Impossible d’enregistrer la relance.') + ' Le brouillon s’est peut-être ouvert : ne l’envoyez pas.', COULEUR_ERREUR);
       return;
     }
-    const corps = String(res.corps || '');
-    console.log('[LPC][Admin] relance : texte reçu', { objet: String(res.objet || '').length, corps: corps.length });
-    if (!corps) { setTxt('#messageErreur', 'Le texte du message est vide : la relance est enregistrée mais le brouillon n’a pas pu être préparé (voir la console).', COULEUR_ERREUR); return; }
-    ligne.relance = false; ligne.relanceRouvrir = false;   // pas de second clic sur la même ligne
-    if (!rouvrir && totauxSite && totauxSite.aRelancer > 0) totauxSite.aRelancer -= 1;
-    const etatTexte = rouvrir ? ' (déjà enregistrée)' : ' enregistrée';
-    if (OUVERTURE_RELANCE === 'mailto') {
-      wixLocation.to('mailto:' + encodeURIComponent(res.a).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(corps.replace(/\n/g, '\r\n')));
-      setTxt('#messageErreur', 'Relance n°' + res.n + etatTexte + ' : brouillon préparé, rien n’est envoyé.', '#1E8449');
-      if (image) { try { image.html = '<p class="' + CLASSE_TEXTE + '">Relance préparée</p>'; } catch (e) { /* ignoré */ } }
-      return;
-    }
-    const url = 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
-      + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(corps);
-    console.log('[LPC][Admin] relance : adresse du brouillon', { longueur: url.length });
-    // Nouvelle fenêtre : même technique que « Mail au porteur » (✅ testée le 13/10) : `wixLocation.to` n'a pas de cible, on écrit un vrai lien <a target="_blank"> dans la cellule ; un second clic l'ouvre.
-    // Repli si le brouillon arrive vide : le texte est aussi copié dans le presse-papiers (⚠️ `copyToClipboard` non vérifié sur Wix, après un appel serveur le navigateur peut le refuser).
-    let note = '';
-    try {
-      if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') { await wixWindowFrontend.copyToClipboard(corps); note = 'Le texte a aussi été copié dans le presse-papiers. '; }
-    } catch (e) { console.warn('[LPC][Admin] relance : copie dans le presse-papiers KO :', e && e.message); }
-    try {
-      image.html = '<p class="' + CLASSE_TEXTE + '"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="color:inherit"><u>Ouvrir le mail</u></a></p>';
-      setTxt('#messageErreur', note + 'Relance n°' + res.n + etatTexte + '. Cliquez sur « Ouvrir le mail » (nouvelle fenêtre) ; rien n’est envoyé par le site.', '#1E8449');
-    } catch (e) {
-      console.warn('[LPC][Admin] relance : lien nouvelle fenêtre KO, repli même onglet :', e && e.message);
-      wixLocation.to(url);
-    }
+    ligne.relance = false; ligne.relanceRouvrir = true; ligne.relanceTexte = res.texte || ('Relance n°' + res.n);
+    if (totauxSite && totauxSite.aRelancer > 0) totauxSite.aRelancer -= 1;
+    try { cellule.html = htmlLienMail(urlGmailRelance(ligne.relanceMail), ligne.relanceTexte); } catch (e) { console.warn('[LPC][Admin] relance : cellule non mise à jour :', e && e.message); }
+    setTxt('#messageErreur', 'Relance n°' + res.n + ' enregistrée ; rien n’est envoyé par le site. Le brouillon reste accessible en cliquant sur « ' + ligne.relanceTexte + ' ».', '#1E8449');
   } catch (e) {
     console.error('[LPC][Admin] relance KO:', e);
-    setTxt('#messageErreur', 'Impossible de préparer la relance, merci de réessayer dans un instant.', COULEUR_ERREUR);
+    setTxt('#messageErreur', 'Impossible d’enregistrer la relance, merci de réessayer dans un instant. Le brouillon s’est peut-être ouvert : ne l’envoyez pas.', COULEUR_ERREUR);
   } finally { relanceEnCours = false; }
 }
 
