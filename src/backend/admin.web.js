@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-j';   // 28/10 (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-k';   // 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -141,30 +141,62 @@ async function tousMembresWix() {
   }
 }
 
-async function comptesWixSansFiche(membres, items) {
+/** Comptes Wix sans fiche Membres (même filtre pour la liste, les totaux et la relance). */
+function comptesSansFiche(membres, items) {
+  const ids = new Set(membres.map((m) => m.wixMemberId).filter(Boolean));
+  const emails = new Set(membres.map((m) => String(m.email || '').toLowerCase()).filter(Boolean));
+  return (items || []).filter((m) => m && m._id && m.status !== 'BLOCKED' && !ids.has(m._id) && !emails.has(String(m.loginEmail || '').toLowerCase()));
+}
+
+// 28/10 (Bruno) : les comptes sans fiche sont relancés aussi. Pas de fiche où écrire : l'état de relance est dans la collection Relances_Comptes (_id = identifiant du compte Wix ; provision-collections/add-relances-comptes.mjs).
+const COL_RELANCES = 'Relances_Comptes';
+async function relancesComptes() {
+  try {
+    const r = await wixData.query(COL_RELANCES).limit(1000).find({ suppressAuth: true });
+    return new Map((r.items || []).map((i) => [i._id, i]));
+  } catch (e) {
+    console.warn('[LPC][Admin] ' + COL_RELANCES + ' illisible (collection créée ?) :', e && (e.message || e));
+    return new Map();
+  }
+}
+/** Fiche fictive d'un compte Wix sans fiche, pour réutiliser relanceEtat et composerRelance. */
+function pseudoCompte(w, rel) {
+  const c = w.contact || w.contactDetails || {};
+  return {
+    _sansFiche: true, _id: w._id, email: w.loginEmail || '', prenom: c.firstName || '', nom: c.lastName || '', _createdDate: w._createdDate,
+    relance_nb: rel && rel.relance_nb, relance_date: rel && rel.relance_date, relance_stop: rel && rel.relance_stop, _relEnreg: Boolean(rel),
+  };
+}
+
+async function comptesWixSansFiche(membres, items, rels = new Map(), signature = SIGNATURE_PAR_DEFAUT) {
   if (!items) return [];
   try {
-    const ids = new Set(membres.map((m) => m.wixMemberId).filter(Boolean));
-    const emails = new Set(membres.map((m) => String(m.email || '').toLowerCase()).filter(Boolean));
-    return items
-      .filter((m) => m && m._id && m.status !== 'BLOCKED' && !ids.has(m._id) && !emails.has(String(m.loginEmail || '').toLowerCase()))
+    return comptesSansFiche(membres, items)
       .map((m) => {
         const c = m.contact || m.contactDetails || {};
         const tel = asArr(c.phones).map((p) => (p && (p.phone || p)) || '').find(Boolean) || '';
+        const pseudo = pseudoCompte(m, rels.get(m._id));
+        const etatRelance = relanceEtat(pseudo, []);
+        const relance = etatRelance.due;
+        const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(pseudo.relance_date) : '';
+        const relanceRouvrir = !relance && etatRelance.nb >= 1 && etatRelance.incomplet;
+        const relanceRaison = relance || relanceRouvrir ? motifsIncomplet(pseudo, []).join(' ; ') : '';
+        const relanceMail = pseudo.email && (relance || relanceRouvrir) ? { a: pseudo.email, ...composerRelance(pseudo, [], relance ? etatRelance.nb + 1 : etatRelance.nb, signature) } : null;
         return {
           _id: 'wix:' + m._id,
           nom: `${c.firstName || ''} ${c.lastName || ''}`.trim() || m.loginEmail || '(sans nom)',   // 08/10 : sans prénom ni nom, l'e-mail (lien mailto) sert de nom
           email: m.loginEmail || '',
           telephone: String(tel),
           localite: '',
-          statuts: m.loginEmailVerified === false ? LIB_NON_VERIFIE : LIB_SANS_PROFIL,   // 08/10 : intitulés demandés par Bruno
+          statuts: [m.loginEmailVerified === false ? LIB_NON_VERIFIE : LIB_SANS_PROFIL, relance ? FILTRE_RELANCE : '', relanceTexte].filter(Boolean).join(', '),   // 08/10 : intitulés demandés par Bruno ; 28/10 : + « À relancer » / « Relance n°X »
           organisation: '',
           cartes: '',
           ...dates(m),
           _jum: 0,
           nonValide: true,
           emailNonVerifie: m.loginEmailVerified === false,   // 08/10 : le bouton de la ligne devient « Envoyer le lien »
-          filtres: m.loginEmailVerified === false ? [LIB_NON_VERIFIE, FILTRE_SANS_PROFIL] : [FILTRE_SANS_PROFIL],
+          relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
+          filtres: [...(m.loginEmailVerified === false ? [LIB_NON_VERIFIE] : []), FILTRE_SANS_PROFIL, ...(relance || relanceRouvrir ? [FILTRE_RELANCE] : [])],
         };
       });
   } catch (e) {
@@ -191,18 +223,28 @@ const estAccueillantSansOrg = (m, statuts) => statuts.some((s) => sansAccents(s)
 const aStatut = (statuts, nom) => statuts.some((s) => sansAccents(s) === nom);
 // Règle corrigée le 28/10 (6 faux positifs : des Accueillants avec organisme, sans capacité ni disponibilité, car F2 ne les demande pas) : l'étape 2 dépend du statut.
 //   sans statut = rien rempli (incomplet) ; Porteur = au moins une capacité ET une disponibilité (F1) ; Accueillant = organisme lié (F2) ; Partenaire seul et autres statuts = non relancés (⚠️ fin d'étape non définie, l'organisme est facultatif depuis /mon-profil).
-// 28/10 (Bruno) : le motif de la relance s'affiche en #c2 sur /admin (« Statut manquant », « Disponibilités manquantes »…) ; profilIncomplet en découle (un seul endroit pour la règle).
-const motifsIncomplet = (m, statuts) => {
-  if (!statuts.length) return ['Statut manquant'];
-  const motifs = [];
+// 28/10 (Bruno) : le motif de la relance s'affiche en #c2 sur /admin et le texte du courrier s'adapte au motif (composerRelance) ; profilIncomplet en découle (un seul endroit pour la règle).
+// m._sansFiche = compte Wix SANS fiche Membres (Bruno, 28/10 : à relancer aussi) : motif « Pas de profil ».
+const diagIncomplet = (m, statuts) => {
+  if (m._sansFiche) return { sansFiche: true };
+  if (!statuts.length) return { sansStatut: true };
+  const d = { sansCap: false, sansDispo: false, sansOrg: false };
   if (aStatut(statuts, 'porteur')) {
-    const sansCap = asArr(m.capacites).filter(Boolean).length === 0;
-    const sansDispo = asArr(m.disponibilites).filter(Boolean).length === 0;
-    if (sansCap && sansDispo) motifs.push('Capacités et disponibilités manquantes');
-    else if (sansCap) motifs.push('Capacités manquantes');
-    else if (sansDispo) motifs.push('Disponibilités manquantes');
+    d.sansCap = asArr(m.capacites).filter(Boolean).length === 0;
+    d.sansDispo = asArr(m.disponibilites).filter(Boolean).length === 0;
   }
-  if (estAccueillantSansOrg(m, statuts)) motifs.push('Organisme manquant');
+  d.sansOrg = estAccueillantSansOrg(m, statuts);
+  return d;
+};
+const motifsIncomplet = (m, statuts) => {
+  const d = diagIncomplet(m, statuts);
+  if (d.sansFiche) return ['Pas de profil'];
+  if (d.sansStatut) return ['Statut manquant'];
+  const motifs = [];
+  if (d.sansCap && d.sansDispo) motifs.push('Capacités et disponibilités manquantes');
+  else if (d.sansCap) motifs.push('Capacités manquantes');
+  else if (d.sansDispo) motifs.push('Disponibilités manquantes');
+  if (d.sansOrg) motifs.push('Organisme manquant');
   return motifs;
 };
 const profilIncomplet = (m, statuts) => motifsIncomplet(m, statuts).length > 0;
@@ -267,7 +309,7 @@ async function lignesMembres() {
       filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
-  const nonValides = await comptesWixSansFiche(membres, itemsWix);
+  const nonValides = await comptesWixSansFiche(membres, itemsWix, await relancesComptes(), signature);
   return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', LIB_NON_VERIFIE, FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
 }
 
@@ -367,7 +409,9 @@ export const adminTotaux = webMethod(Permissions.SiteMember, async () => {
   const [membres, residents, j] = await Promise.all([tout('Membres', 'type', 'capacites', 'disponibilites'), tout('Residents'), jumelagesEnCours()]);
   const actifs = new Set(residents.filter((r) => r.actif !== false).map((r) => r._id));
   // 28/10 : nombre de personnes à relancer aujourd'hui (même règle que le filtre « À relancer » de la liste Membres), affiché dans les totaux de /admin
-  const aRelancer = membres.filter((m) => relanceEtat(m, asArr(m.type).map((s) => s && s.statut).filter(Boolean)).due).length;
+  const aRelancerFiches = membres.filter((m) => relanceEtat(m, asArr(m.type).map((s) => s && s.statut).filter(Boolean)).due).length;
+  const rels = await relancesComptes();   // 28/10 : + les comptes Wix sans fiche à relancer
+  const aRelancer = aRelancerFiches + comptesSansFiche(membres, await tousMembresWix()).filter((w) => relanceEtat(pseudoCompte(w, rels.get(w._id)), []).due).length;
   const cartes = membres.reduce((n, m) => n + (ecrit(m.capacites) ? (Number(m.nbResidentsMax) || 0) : 0), 0);
   let jumelages = 0;
   j.parResident.forEach((n, id) => { if (actifs.has(id)) jumelages += n; });
@@ -1570,27 +1614,43 @@ async function signatureRelance() {
   try { const s = await getSecret(SECRET_SIGNATURE_RELANCE); return s ? String(s).trim() : SIGNATURE_PAR_DEFAUT; }
   catch (e) { return SIGNATURE_PAR_DEFAUT; }
 }
+/** Étapes qui restent à faire selon le motif (Bruno, 28/10 : le texte du courrier s'adapte au motif de la relance). */
+function etapesRelance(m, statuts) {
+  const d = diagIncomplet(m, statuts);
+  if (d.sansFiche) return [{ etape: 'créer votre profil', utilite: 'Cela nous permet de savoir comment vous souhaitez participer.' }];
+  if (d.sansStatut) return [{ etape: 'choisir comment vous souhaitez participer', utilite: 'Elle nous permet de savoir ce que vous aimeriez faire.' }];
+  const e = [];
+  if (d.sansCap && d.sansDispo) e.push({ etape: 'indiquer ce que vous aimeriez faire et vos disponibilités', utilite: 'Elle nous permet de savoir comment vous souhaitez participer et quand vous êtes disponible.' });
+  else if (d.sansCap) e.push({ etape: 'indiquer ce que vous aimeriez faire', utilite: 'Elle nous permet de savoir comment vous souhaitez participer.' });
+  else if (d.sansDispo) e.push({ etape: 'indiquer vos disponibilités', utilite: 'Elle nous permet de savoir quand vous pouvez participer.' });
+  if (d.sansOrg) e.push({ etape: 'présenter votre établissement', utilite: 'Elle nous permet de connaître votre établissement.' });
+  return e;
+}
 function composerRelance(m, statuts, n, signature = SIGNATURE_PAR_DEFAUT) {
   const prenom = clean(m.prenom, 80);
-  const sansOrg = estAccueillantSansOrg(m, statuts);
-  const lien = SITE_PUBLIC + (sansOrg ? PAGE_RELANCE_ACCUEIL : PAGE_RELANCE_PROFIL);
-  const etape = sansOrg ? 'présenter votre établissement' : 'compléter votre profil';
-  const utilite = sansOrg ? 'Elle nous permet de connaître votre établissement.' : 'Elle nous permet de savoir comment vous souhaitez participer.';
+  const d = diagIncomplet(m, statuts);
+  const etapes = etapesRelance(m, statuts);
+  const seule = etapes.length <= 1;
+  const etape = etapes.map((x) => x.etape).join(' et ') || 'compléter votre profil';
+  const utilite = etapes.length === 1 ? etapes[0].utilite : 'Ces informations nous permettent de mieux vous connaître.';
+  const lien = SITE_PUBLIC + (d.sansOrg && seule ? PAGE_RELANCE_ACCUEIL : PAGE_RELANCE_PROFIL);
   const l = ['Cher ' + (prenom || m.email) + ',', ''];
   if (n === 1) {
     l.push('Merci d\'avoir créé un compte sur Les Porteurs de Chaleur avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
     l.push('');
-    l.push('Il reste une étape : ' + etape + '. ' + utilite + ' Vous pouvez la faire ici, en vous connectant avec la même adresse :');
+    l.push((seule ? 'Il reste une étape : ' : 'Il reste deux étapes : ') + etape + '. ' + utilite + (seule ? ' Vous pouvez la faire ici' : ' Vous pouvez les faire ici') + ', en vous connectant avec la même adresse :');
     l.push(lien);
+    if (d.sansFiche) { l.push(''); l.push('Si vous n\'arrivez pas à vous connecter, choisissez « Mot de passe oublié » sur la page de connexion : un message vous permettra de définir votre mot de passe.'); }
     l.push('');
     l.push('Si quelque chose a rendu l\'inscription difficile, nous aimerions le savoir. Nous sommes à votre écoute pour vous aider à la terminer, et votre témoignage nous permettrait de simplifier le parcours pour les prochaines personnes. Répondez simplement à ce message, ou proposez-nous un moment pour échanger de vive voix.');
   } else {
     l.push('Nous revenons vers vous une dernière fois au sujet du compte créé sur Les Porteurs de Chaleur avec votre adresse e-mail. Si le moment ne s\'y prête pas, aucun souci : nous ne vous écrirons plus à ce sujet.');
     l.push('');
-    l.push('Si vous le souhaitez, nous pouvons ' + etape + ' avec vous, par échange de messages ou de vive voix. Votre avis sur ce qui a compliqué l\'inscription nous serait aussi très précieux : il nous aide à simplifier le parcours pour celles et ceux qui viendront après vous.');
+    l.push('Si vous le souhaitez, nous pouvons vous aider à ' + etape + ', par échange de messages ou de vive voix. Votre avis sur ce qui a compliqué l\'inscription nous serait aussi très précieux : il nous aide à simplifier le parcours pour celles et ceux qui viendront après vous.');
     l.push('');
     l.push('Pour reprendre l\'inscription vous-même :');
     l.push(lien);
+    if (d.sansFiche) { l.push(''); l.push('Si vous n\'arrivez pas à vous connecter, choisissez « Mot de passe oublié » sur la page de connexion : un message vous permettra de définir votre mot de passe.'); }
   }
   l.push('');
   l.push('Bien chaleureusement,');
@@ -1608,13 +1668,30 @@ function composerRelance(m, statuts, n, signature = SIGNATURE_PAR_DEFAUT) {
 export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}) => {
   let admin;
   try { admin = await exigerAdmin('relance'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
-  const id = clean(params.membre, 60);
+  const id = clean(params.membre, 80);
   if (!id) return { ok: false, reason: 'introuvable' };
+  const sansFiche = id.startsWith('wix:');   // 28/10 (Bruno) : compte Wix sans fiche Membres, état de relance dans Relances_Comptes
+  const wixId = sansFiche ? id.slice(4) : '';
   let m = null;
-  try { m = (await wixData.query('Membres').eq('_id', id).include('type', 'capacites', 'disponibilites').limit(1).find({ suppressAuth: true })).items[0] || null; } catch (e) { m = null; }
+  if (sansFiche) {
+    let w = null;
+    try { w = await getMemberWix(wixId, { fieldsets: ['FULL'] }); } catch (e) { w = null; }
+    if (!w || !w._id) return { ok: false, reason: 'introuvable' };
+    try {
+      const email = String(w.loginEmail || '').toLowerCase();
+      const deja = (email && (await wixData.query('Membres').eq('email', email).limit(1).find({ suppressAuth: true })).items[0])
+        || (await wixData.query('Membres').eq('wixMemberId', w._id).limit(1).find({ suppressAuth: true })).items[0];
+      if (deja) return { ok: false, reason: 'fiche-existe' };
+    } catch (e) { return { ok: false, reason: 'introuvable' }; }
+    let rel = null;
+    try { rel = await wixData.get(COL_RELANCES, wixId, { suppressAuth: true }); } catch (e) { rel = null; }
+    m = pseudoCompte(w, rel);
+  } else {
+    try { m = (await wixData.query('Membres').eq('_id', id).include('type', 'capacites', 'disponibilites').limit(1).find({ suppressAuth: true })).items[0] || null; } catch (e) { m = null; }
+  }
   if (!m) return { ok: false, reason: 'introuvable' };
   if (!m.email) return { ok: false, reason: 'pas-d-email' };
-  const statuts = asArr(m.type).map((s) => s && s.statut).filter(Boolean);
+  const statuts = sansFiche ? [] : asArr(m.type).map((s) => s && s.statut).filter(Boolean);
   const etat = relanceEtat(m, statuts);
   if (!etat.incomplet) return { ok: false, reason: 'profil-complet' };
   if (params.rouvrir === true) {   // 28/10 (Bruno) : rouvre le brouillon de la dernière relance, SANS la recompter
@@ -1630,15 +1707,21 @@ export const adminRelance = webMethod(Permissions.SiteMember, async (params = {}
   const msg = composerRelance(m, statuts, n, await signatureRelance());
   const quand = new Date();
   try {
-    const p = { ...m, relance_nb: n, relance_date: quand, relance_stop: n >= RELANCE_MAX };
-    delete p.type; delete p.capacites; delete p.disponibilites;   // références intactes
-    await wixData.update('Membres', p, { suppressAuth: true });
+    if (sansFiche) {
+      const rec = { _id: wixId, compte: wixId, relance_nb: n, relance_date: quand, relance_stop: n >= RELANCE_MAX };
+      if (m._relEnreg) await wixData.update(COL_RELANCES, rec, { suppressAuth: true });
+      else await wixData.insert(COL_RELANCES, rec, { suppressAuth: true });
+    } else {
+      const p = { ...m, relance_nb: n, relance_date: quand, relance_stop: n >= RELANCE_MAX };
+      delete p.type; delete p.capacites; delete p.disponibilites;   // références intactes
+      await wixData.update('Membres', p, { suppressAuth: true });
+    }
   } catch (e) {
-    console.warn('[LPC][Admin] relance : enregistrement KO (champs relance_nb / relance_date / relance_stop créés ?) :', e && (e.message || e));
+    console.warn('[LPC][Admin] relance : enregistrement KO (champs relance_nb / relance_date / relance_stop, collection ' + COL_RELANCES + ' créés ?) :', e && (e.message || e));
     return { ok: false, reason: 'enregistrement-ko' };
   }
-  console.log('[LPC][Admin] relance composée', { n, objet: msg.objet.length, corps: msg.corps.length });
-  await journaliser(admin, 'relance', id, 'relance n°' + n + ' · brouillon seulement, rien envoyé');
+  console.log('[LPC][Admin] relance composée', { n, sansFiche, objet: msg.objet.length, corps: msg.corps.length });
+  await journaliser(admin, 'relance', id, 'relance n°' + n + (sansFiche ? ' (compte sans fiche)' : '') + ' · brouillon seulement, rien envoyé');
   return { ok: true, version: VERSION, a: m.email, objet: msg.objet, corps: msg.corps, n, texte: 'Relance n°' + n + ' · ' + dateHeure(quand) };
 });
 
