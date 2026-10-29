@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-h';   // 28/10 (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-i';   // 28/10 (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -1567,7 +1567,7 @@ function composerRelance(m, statuts, n, signature = SIGNATURE_PAR_DEFAUT) {
   const utilite = sansOrg ? 'Elle nous permet de connaître votre établissement.' : 'Elle nous permet de savoir comment vous souhaitez participer.';
   const l = ['Cher ' + (prenom || m.email) + ',', ''];
   if (n === 1) {
-    l.push('Merci d\'avoir créé un compte sur Les Porteurs de Chaleur (' + SITE_PUBLIC + ') avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
+    l.push('Merci d\'avoir créé un compte sur Les Porteurs de Chaleur avec votre adresse e-mail. Nous savons que s\'inscrire en ligne demande du temps et de la patience, et nous sommes très sensibles à l\'effort que vous avez déjà fait.');
     l.push('');
     l.push('Il reste une étape : ' + etape + '. ' + utilite + ' Vous pouvez la faire ici, en vous connectant avec la même adresse :');
     l.push(lien);
