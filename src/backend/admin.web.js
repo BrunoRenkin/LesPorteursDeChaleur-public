@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-k';   // 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-29-a';   // 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -124,7 +124,7 @@ const texteResidents = (s) => `${s.jumeles} / ${s.total}`;   // « 5 / 5 » = 5 
 // Chaque ligne porte `_id`, les colonnes affichées et `filtres` (valeurs testées par le filtre).
 
 /** Comptes Wix qui n'ont PAS de fiche `Membres` (ex. code d'activation jamais saisi : members-sync n'a jamais tourné). 100 maximum par appel Wix. */
-const LIB_NON_VERIFIE = 'E-mail non vérifié';
+// 29/10 (Bruno) : plus aucune mention « E-mail non vérifié » (statut, filtre, options) : les e-mails ne sont plus vérifiés ; emailNonVerifie ne sert plus qu'à choisir le bouton « Envoyer le lien ».
 const LIB_SANS_PROFIL = 'Pas de profil, juste un compte avec son e-mail';
 const FILTRE_SANS_PROFIL = 'Pas de profil';
 
@@ -188,7 +188,7 @@ async function comptesWixSansFiche(membres, items, rels = new Map(), signature =
           email: m.loginEmail || '',
           telephone: String(tel),
           localite: '',
-          statuts: [m.loginEmailVerified === false ? LIB_NON_VERIFIE : LIB_SANS_PROFIL, relance ? FILTRE_RELANCE : '', relanceTexte].filter(Boolean).join(', '),   // 08/10 : intitulés demandés par Bruno ; 28/10 : + « À relancer » / « Relance n°X »
+          statuts: [LIB_SANS_PROFIL, relance ? FILTRE_RELANCE : '', relanceTexte].filter(Boolean).join(', '),   // 08/10 : intitulés demandés par Bruno ; 28/10 : + « À relancer » / « Relance n°X »
           organisation: '',
           cartes: '',
           ...dates(m),
@@ -196,7 +196,7 @@ async function comptesWixSansFiche(membres, items, rels = new Map(), signature =
           nonValide: true,
           emailNonVerifie: m.loginEmailVerified === false,   // 08/10 : le bouton de la ligne devient « Envoyer le lien »
           relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
-          filtres: [...(m.loginEmailVerified === false ? [LIB_NON_VERIFIE] : []), FILTRE_SANS_PROFIL, ...(relance || relanceRouvrir ? [FILTRE_RELANCE] : [])],
+          filtres: [FILTRE_SANS_PROFIL, ...(relance || relanceRouvrir ? [FILTRE_RELANCE] : [])],
         };
       });
   } catch (e) {
@@ -298,7 +298,7 @@ async function lignesMembres() {
       email: m.email || '',
       telephone: m.telephone || '',
       localite: m.localite || '',
-      statuts: [...statuts, ...(emailNonVerifie ? [LIB_NON_VERIFIE] : []), ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
+      statuts: [...statuts, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
       cartes: cartes ? `${encours} / ${max || '?'}` : '',
       ...dates(m),
@@ -306,11 +306,11 @@ async function lignesMembres() {
       emailNonVerifie,
       emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
       relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
-      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
+      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
   const nonValides = await comptesWixSansFiche(membres, itemsWix, await relancesComptes(), signature);
-  return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', LIB_NON_VERIFIE, FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
+  return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
 }
 
 async function lignesOrganismes() {
