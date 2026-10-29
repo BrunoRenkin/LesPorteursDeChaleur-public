@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-28-i';   // 28/10 (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-10-28-j';   // 28/10 (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -191,11 +191,21 @@ const estAccueillantSansOrg = (m, statuts) => statuts.some((s) => sansAccents(s)
 const aStatut = (statuts, nom) => statuts.some((s) => sansAccents(s) === nom);
 // Règle corrigée le 28/10 (6 faux positifs : des Accueillants avec organisme, sans capacité ni disponibilité, car F2 ne les demande pas) : l'étape 2 dépend du statut.
 //   sans statut = rien rempli (incomplet) ; Porteur = au moins une capacité ET une disponibilité (F1) ; Accueillant = organisme lié (F2) ; Partenaire seul et autres statuts = non relancés (⚠️ fin d'étape non définie, l'organisme est facultatif depuis /mon-profil).
-const profilIncomplet = (m, statuts) => {
-  if (!statuts.length) return true;
-  if (aStatut(statuts, 'porteur') && (asArr(m.capacites).filter(Boolean).length === 0 || asArr(m.disponibilites).filter(Boolean).length === 0)) return true;
-  return estAccueillantSansOrg(m, statuts);
+// 28/10 (Bruno) : le motif de la relance s'affiche en #c2 sur /admin (« Statut manquant », « Disponibilités manquantes »…) ; profilIncomplet en découle (un seul endroit pour la règle).
+const motifsIncomplet = (m, statuts) => {
+  if (!statuts.length) return ['Statut manquant'];
+  const motifs = [];
+  if (aStatut(statuts, 'porteur')) {
+    const sansCap = asArr(m.capacites).filter(Boolean).length === 0;
+    const sansDispo = asArr(m.disponibilites).filter(Boolean).length === 0;
+    if (sansCap && sansDispo) motifs.push('Capacités et disponibilités manquantes');
+    else if (sansCap) motifs.push('Capacités manquantes');
+    else if (sansDispo) motifs.push('Disponibilités manquantes');
+  }
+  if (estAccueillantSansOrg(m, statuts)) motifs.push('Organisme manquant');
+  return motifs;
 };
+const profilIncomplet = (m, statuts) => motifsIncomplet(m, statuts).length > 0;
 
 /** « 28/10/2026 14:35 » (heure de Bruxelles) ; repli sur la date seule si Intl n'accepte pas le fuseau. */
 function dateHeure(d) {
@@ -237,6 +247,7 @@ async function lignesMembres() {
     // 28/10 (Bruno) : une personne déjà relancée et toujours incomplète RESTE dans la liste « À relancer » avec le statut « Relance n°X · date heure », cliquable : le clic rouvre le brouillon de cette relance (sans la recompter)
     const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(m.relance_date) : '';
     const relanceRouvrir = !relance && etatRelance.nb >= 1 && etatRelance.incomplet;
+    const relanceRaison = relance || relanceRouvrir ? motifsIncomplet(m, statuts).join(' ; ') : '';
     // 28/10 (Bruno) : un seul clic. Le brouillon est joint à la ligne pour que la page écrive tout de suite le lien Gmail dans la cellule (le navigateur n'ouvre une fenêtre qu'au clic direct sur un lien, pas après un appel serveur).
     const relanceMail = m.email && (relance || relanceRouvrir) ? { a: m.email, ...composerRelance(m, statuts, relance ? etatRelance.nb + 1 : etatRelance.nb, signature) } : null;
     return {
@@ -252,7 +263,7 @@ async function lignesMembres() {
       _jum: encours,
       emailNonVerifie,
       emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
-      relance, relanceRouvrir, relanceTexte, relanceMail,
+      relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
       filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', emailNonVerifie ? LIB_NON_VERIFIE : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
@@ -341,7 +352,7 @@ async function lignesFiltrees(params = {}) {
   const gardees = lignes.filter((l) => {
     if (filtre !== TOUS && !l.filtres.some((f) => sansAccents(f) === filtre)) return false;
     if (!q) return true;
-    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail').map(([, v]) => v).join(' '));
+    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail' && k !== 'relanceRaison').map(([, v]) => v).join(' '));
     return q.split(/\s+/).every((mot) => meule.includes(mot));
   });
   gardees.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -378,7 +389,7 @@ export const adminExport = webMethod(Permissions.SiteMember, async (params = {})
   let admin;
   try { admin = await exigerAdmin('export'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
   const { onglet, lignes } = await lignesFiltrees(params);
-  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail') : [];
+  const cles = lignes.length ? Object.keys(lignes[0]).filter((k) => k !== '_id' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail' && k !== 'relanceRaison') : [];
   const csv = [cles.map(csvCell).join(';'), ...lignes.map((l) => cles.map((k) => csvCell(l[k])).join(';'))].join('\n');
   const emails = onglet === 'membres' ? lignes.map((l) => l.email).filter(Boolean).join('; ') : '';
   // Un export = une extraction de données personnelles : toujours tracé.
