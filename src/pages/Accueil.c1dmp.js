@@ -5,11 +5,11 @@
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
 // 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur des XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
 // 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = YY institutions de type 1, 2 ou 4 hors noms commençant par « Test », r.institutionsActives).
-// 31/10 (Bruno) : #compteur = phrase chiffrée écrite dans `.html` ; police, taille et couleur de base = celles de l’éditeur (H3, repris par gabaritEditeur) ; « N cartes », « N Porteurs de chaleur », « N résidents », « N institutions partenaires » en rouge #C61010 ; signature en italique.
+// 31/10 (Bruno) : #compteur = phrase chiffrée écrite dans `.html` ; police, taille et couleur de base = celles de l’éditeur (H3, repris par gabaritEditeur) ; seul « N cartes » est chiffré et en rouge #C61010 (consigne du 31/10 : plus de porteurs, résidents ni institutions) ; signature en italique.
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-31-c';
+const VERSION = '2026-10-31-d';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -35,9 +35,7 @@ const rouge = (n, singulier, pluriel) => '<span style="color:' + ROUGE + ';">' +
 function htmlCompteur(r, g) {
   const enveloppe = (contenu) => g.ouv + g.span + contenu + (g.span ? '</span>' : '') + g.fer;
   const cartes = Number(r.cartes) || 0;
-  const phrase = 'La chaleur circule déjà, ' + rouge(cartes, 'carte', 'cartes') + (cartes > 1 ? ' sont déjà promises' : ' est déjà promise')
-    + ' par ' + rouge(r.porteurs, 'Porteur de chaleur', 'Porteurs de chaleur')
-    + ' à ' + rouge(r.residents, 'résident', 'résidents') + ' de ' + rouge(r.institutionsActives, 'institution partenaire', 'institutions partenaires');
+  const phrase = 'La chaleur circule déjà, ' + rouge(cartes, 'carte', 'cartes') + (cartes > 1 ? ' sont déjà promises' : ' est déjà promise');
   return enveloppe(phrase)
     + enveloppe('Parce que la solitude ne connaît pas de saison, la solidarité ne devrait pas en avoir non plus<br><em>Les Porteurs de chaleur</em>');
 }
