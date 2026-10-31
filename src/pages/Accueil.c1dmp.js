@@ -9,7 +9,7 @@
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-31-e';
+const VERSION = '2026-10-31-f';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -25,7 +25,12 @@ function gabaritEditeur(brut) {
   const s = String(brut || '');
   const bloc = s.match(/^\s*<(p|h[1-6])\b[^>]*>/i);
   const span = s.match(/<span\b[^>]*>/i);
-  return { ouv: bloc ? bloc[0].trim() : '<h3>', fer: bloc ? '</' + bloc[1].toLowerCase() + '>' : '</h3>', span: span ? span[0] : '' };
+  // Wix ajoute lui-même `wixui-rich-text__text` au rendu : la recopier la ferait apparaître deux fois (31/10), on la retire du gabarit
+  const sansClasseWix = (tag) => tag.replace(/\sclass="([^"]*)"/i, (m, c) => {
+    const k = c.split(/\s+/).filter((x) => x && x !== 'wixui-rich-text__text').join(' ');
+    return k ? ' class="' + k + '"' : '';
+  });
+  return { ouv: bloc ? sansClasseWix(bloc[0].trim()) : '<h3>', fer: bloc ? '</' + bloc[1].toLowerCase() + '>' : '</h3>', span: span ? sansClasseWix(span[0]) : '' };
 }
 
 /** « 37 Porteurs de chaleur » en rouge (accord selon le nombre ; les valeurs sont des entiers formatés, rien à échapper). */
