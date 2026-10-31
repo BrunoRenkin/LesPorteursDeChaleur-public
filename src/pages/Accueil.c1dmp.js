@@ -5,11 +5,11 @@
 // Un élément absent est ignoré (avertissement en console) ; en cas d'échec du serveur, le texte de l'éditeur reste affiché.
 // 16/10 (Bruno) : #promessesDeCartes = « Ensemble, faisons circuler la chaleur des XX cartes promises » (XX = total des cartes promises, porteurs qui écrivent).
 // 24/10 (Bruno) : … « par XX bénévoles aux résidents de YY institutions participantes » (bénévoles = porteurs actifs, institutions = YY institutions de type 1, 2 ou 4 hors noms commençant par « Test », r.institutionsActives).
-// 31/10 (Bruno) : #compteur = texte mis en forme (Poppins semi-bold 20 px noir ; « N cartes », « N Porteurs de chaleur », « N résidents », « N institutions partenaires » en rouge #C61010 ; signature en italique), écrit dans `.html`.
+// 31/10 (Bruno) : #compteur = phrase chiffrée écrite dans `.html` ; police, taille et couleur de base = celles de l’éditeur (H3, repris par gabaritEditeur) ; « N cartes », « N Porteurs de chaleur », « N résidents », « N institutions partenaires » en rouge #C61010 ; signature en italique.
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-31-a';
+const VERSION = '2026-10-31-b';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -20,18 +20,26 @@ const COMPTEURS = [
 const formater = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const ROUGE = '#C61010';
-const STYLE_TEXTE = "font-family:'Poppins',sans-serif;font-weight:600;font-size:20px;color:#000000;";
+/** Gabarit repris du contenu posé dans l’éditeur (31/10, Bruno : style H3 réglé dans l’éditeur) : balise de bloc et ouverture de span telles que Wix les rend, sans imposer police, taille ni couleur (le réglage mobile reste celui de l’éditeur). */
+function gabaritEditeur(brut) {
+  const s = String(brut || '');
+  const bloc = s.match(/^\s*<(p|h[1-6])\b[^>]*>/i);
+  const span = s.match(/<span\b[^>]*>/i);
+  return { ouv: bloc ? bloc[0].trim() : '<h3>', fer: bloc ? '</' + bloc[1].toLowerCase() + '>' : '</h3>', span: span ? span[0] : '' };
+}
+
 /** « 37 Porteurs de chaleur » en rouge (accord selon le nombre ; les valeurs sont des entiers formatés, rien à échapper). */
 const rouge = (n, singulier, pluriel) => '<span style="color:' + ROUGE + ';">' + formater(n) + ' ' + (Number(n) > 1 ? pluriel : singulier) + '</span>';
 
 /** Contenu HTML de #compteur : phrase chiffrée, devise, signature en italique. */
-function htmlCompteur(r) {
+function htmlCompteur(r, g) {
+  const enveloppe = (contenu) => g.ouv + g.span + contenu + (g.span ? '</span>' : '') + g.fer;
   const cartes = Number(r.cartes) || 0;
   const phrase = 'La chaleur circule déjà, ' + rouge(cartes, 'carte', 'cartes') + (cartes > 1 ? ' sont déjà promises' : ' est déjà promise')
     + ' par ' + rouge(r.porteurs, 'Porteur de chaleur', 'Porteurs de chaleur')
     + ' à ' + rouge(r.residents, 'résident', 'résidents') + ' de ' + rouge(r.institutionsActives, 'institution partenaire', 'institutions partenaires');
-  return '<p style="' + STYLE_TEXTE + '">' + phrase + '</p>'
-    + '<p style="' + STYLE_TEXTE + '">Parce que la solitude ne connaît pas de saison, la solidarité ne devrait pas en avoir non plus<br><em>Les Porteurs de chaleur</em></p>';
+  return enveloppe(phrase)
+    + enveloppe('Parce que la solitude ne connaît pas de saison, la solidarité ne devrait pas en avoir non plus<br><em>Les Porteurs de chaleur</em>');
 }
 
 $w.onReady(async () => {
@@ -52,7 +60,11 @@ $w.onReady(async () => {
     } catch (err) { console.warn('[LPC][Accueil] #promessesDeCartes : écriture KO', err && err.message); }
     try {
       const c = $w('#compteur');
-      if (c && typeof c.type === 'string') c.html = htmlCompteur(r);
+      if (c && typeof c.type === 'string') {
+        const g = gabaritEditeur(c.html);
+        console.log('[LPC][Accueil] #compteur gabarit de l’éditeur :', JSON.stringify(g));
+        c.html = htmlCompteur(r, g);
+      }
       else console.warn('[LPC][Accueil] #compteur introuvable : texte non affiché (à créer dans l’éditeur)');
     } catch (err) { console.warn('[LPC][Accueil] #compteur : écriture KO', err && err.message); }
     console.log('[LPC][Accueil] compteurs', { porteurs: r.porteurs, institutions: r.institutions, institutionsActives: r.institutionsActives, residents: r.residents, cartes: r.cartes });
