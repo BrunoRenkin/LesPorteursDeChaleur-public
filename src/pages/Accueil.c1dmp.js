@@ -9,7 +9,7 @@
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-31-d';
+const VERSION = '2026-10-31-e';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -37,6 +37,7 @@ function htmlCompteur(r, g) {
   const cartes = Number(r.cartes) || 0;
   const phrase = 'La chaleur circule déjà, ' + rouge(cartes, 'carte', 'cartes') + (cartes > 1 ? ' sont déjà promises' : ' est déjà promise');
   return enveloppe(phrase)
+    + enveloppe('&nbsp;')   // ligne vide de la consigne du 31/10
     + enveloppe('Parce que la solitude ne connaît pas de saison, la solidarité ne devrait pas en avoir non plus<br><em>Les Porteurs de chaleur</em>');
 }
 
