@@ -9,7 +9,7 @@
 
 import { getCompteursPublics } from 'backend/porteurs-public.web';
 
-const VERSION = '2026-10-31-b';
+const VERSION = '2026-10-31-c';
 const COMPTEURS = [
   { cle: 'porteurs', id: '#compteurPorteurs' },
   { cle: 'institutions', id: '#compteurInstitutions' },
@@ -59,7 +59,20 @@ $w.onReady(async () => {
       else console.warn('[LPC][Accueil] #promessesDeCartes introuvable : texte non affiché (à créer dans l’éditeur)');
     } catch (err) { console.warn('[LPC][Accueil] #promessesDeCartes : écriture KO', err && err.message); }
     try {
-      const c = $w('#compteur');
+      let c = null;
+      try { c = $w('#compteur'); } catch (err) { c = null; }
+      if (!c || typeof c.type !== 'string') {
+        // Repli (31/10) : l’ID Velo n’est pas posé sur le texte ; on le retrouve par son contenu et on journalise son ID réel
+        c = null;
+        try {
+          $w('Text').forEach((e) => {
+            if (!c && /La chaleur circule/i.test(String(e.text || ''))) {
+              c = e;
+              console.warn('[LPC][Accueil] #compteur introuvable : repli sur le texte « La chaleur circule », ID réel :', e.id);
+            }
+          });
+        } catch (err) { c = null; }
+      }
       if (c && typeof c.type === 'string') {
         const g = gabaritEditeur(c.html);
         console.log('[LPC][Accueil] #compteur gabarit de l’éditeur :', JSON.stringify(g));
