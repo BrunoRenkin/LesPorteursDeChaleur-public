@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-10-29-c';   // 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-11-01-a';   // 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -1487,14 +1487,12 @@ export const adminAnnulerJumelage = webMethod(Permissions.SiteMember, async (p =
 // Contenu : pour chaque résident jumelé, prénom + initiale, établissement (+ adresse, à défaut localité), centres d'intérêt. JAMAIS les données de santé
 // ni infosimportantes : un porteur ne le reçoit pas. Le numéro de chambre est repris depuis le 12/10 (demande de Bruno).
 // Texte destiné à un tiers : pas de tiret cadratin, pas de point final sur les puces (règles de rédaction externe).
-// TEXTE DE BRUNO (04/10), tutoiement, variantes SINGULIER / PLURIEL selon le nombre de résidents jumelés. Rédigé à la première personne, signature collective ; l'adresse de dépôt vient du gestionnaire de secrets (jamais dans le code).
+// TEXTE DE BRUNO (modèle du 01/11, remplace celui du 04/10), tutoiement, variantes SINGULIER / PLURIEL selon le nombre de résidents jumelés, signature collective ; l'adresse de dépôt de Diegem vient du gestionnaire de secrets (jamais dans le code).
 // Règles de rédaction externe : pas de tiret cadratin, pas de point final sur les puces.
-const REPERES_EMAIL = (n) => [
-  "Une carte écrite à la main, quelques lignes sincères suffisent",
-  "Appuie-toi sur les centres d'intérêt et présente-toi simplement : ton prénom, ton quotidien, ce que tu aimes…",
-  "Garde un ton chaleureux et positif, l'important reste vraiment le geste, la chaleur et l'attention que tu y mettras",
-  "Si tu le souhaites, tu peux glisser dans l'enveloppe un petit papier avec ton adresse postale. Cela permettra éventuellement à un résident de te répondre s'il le souhaite mais je ne peux évidemment rien garantir mais certaines maisons de repos trouvent cette idée très belle. Cela reste totalement facultatif",
-];
+// 01/11 : texte remplacé par le modèle de Bruno (les puces REPERES_EMAIL ont disparu). Date limite à compléter ici quand elle est connue (sinon l'administrateur la complète dans Gmail).
+const DATE_LIMITE_RECEPTION = '[à compléter]';
+// Siège de l'ASBL : adresse PUBLIQUE (BCE, mentions légales), donc écrite ici. Le dépôt de Diegem (nom et adresse d'une personne) reste dans le secret LPC_ADRESSE_DEPOT.
+const ADRESSE_SIEGE_ASBL = ['Les Porteurs de chaleur ASBL', 'Avenue Winston Churchill 165, boîte 14', '1180 Uccle'];
 const SECRET_ADRESSE_DEPOT = 'LPC_ADRESSE_DEPOT';   // nom du secret (Wix > Outils de développement > Gestionnaire de secrets)
 const ADRESSE_A_COMPLETER = '[adresse de dépôt à compléter]';
 async function adresseDepot() {
@@ -1555,42 +1553,61 @@ async function composerEmailPorteur(admin, porteurId) {
   const n = liste.length;
   const plur = n > 1;
   const lignes = [];
-  lignes.push(prenom ? 'Bonjour ' + prenom + ',' : 'Bonjour,');
-  lignes.push('');
-  lignes.push('Merci pour ton engagement auprès des Porteurs de Chaleur. Voici ' + (plur ? 'les personnes' : 'la personne') + ' à qui tu écriras' + (campagne ? ' pour ' + campagne : '') + ' :');
+  const p = (...t) => t.forEach((x) => lignes.push(x));
+  const v = (un, plusieurs) => (plur ? plusieurs : un);   // variante singulier / pluriel
+  p(prenom ? 'Bonjour ' + prenom + ',' : 'Bonjour,', '');
+  p('Merci pour ton engagement auprès des Porteurs de chaleur !', '');
+  p('Nous avons le plaisir de te communiquer ' + v('ton jumelage', 'tes jumelages') + ' pour les fêtes de fin d\'année.', '');
+  p('Voici ' + v('la personne à qui', 'les personnes à qui') + ' tu vas écrire :');
   liste.forEach((r, i) => {
     const o = orgPar.get(idsOf(r.organisation_id)[0]);
-    const adr = o ? clean(o.adresse, 200) : '';
-    const loc = o ? clean(o.localite, 80) : '';
-    // 12/10 : « Nom, adresse » ; à défaut d'adresse, l'ancienne forme « Nom à Localité » (localité seulement si renseignée)
-    const lieu = o ? clean(o.nom, 120) + (adr ? ', ' + adr : (loc ? ' à ' + loc : '')) : '';
+    const nom = o ? clean(o.nom, 120) : '';
+    // Adresse de l'organisme ; à défaut, sa localité (ancien champ), pour ne pas laisser le porteur sans repère
+    const adr = o ? (clean(o.adresse, 200) || clean(o.localite, 80)) : '';
     const interets = clean(String(r.interets || '').replace(/\s+/g, ' '), 400);
-    lignes.push('');
-    lignes.push((i + 1) + '. ' + nomResident(r));
-    if (lieu) lignes.push('   Établissement : ' + lieu);
+    p('', (i + 1) + '. ' + nomResident(r));
+    if (nom) p('   Établissement : ' + nom);
+    if (adr) p('   Adresse : ' + adr);
     const chambre = clean(r.numero_chambre, 5);
-    if (chambre) lignes.push('   Chambre : ' + chambre);
-    lignes.push("   Centres d'intérêt : " + (interets || 'non renseignés'));
+    if (chambre) p('   Chambre : ' + chambre);
+    p('   Centre d\'intérêt : ' + (interets || 'non renseigné'));
   });
-  lignes.push('');
-  lignes.push(plur
-    ? 'Les informations sur les résidents sont confidentielles : merci de ne pas les partager ni les publier.'
-    : 'Les informations sur le résident sont confidentielles : merci de ne pas les partager ni les publier.');
-  lignes.push('');
-  lignes.push(plur ? 'Quelques repères pour tes cartes :' : 'Quelques repères pour ta carte :');
-  REPERES_EMAIL(n).forEach((p) => lignes.push('- ' + p));
-  lignes.push('');
-  const adresse = await adresseDepot();
-  lignes.push(plur
-    ? 'Une fois les cartes rédigées, pourrais-tu les déposer à l\'adresse suivante : ' + adresse + '.'
-    : 'Une fois la carte rédigée, pourrais-tu la déposer à l\'adresse suivante : ' + adresse + '.');
-  lignes.push(plur
-    ? 'De même, pourrais-tu me confirmer par retour de courrier que tu as bien reçu ce mail et que tu es toujours disponible pour rédiger ces cartes.'
-    : 'De même, pourrais-tu me confirmer par retour de courrier que tu as bien reçu ce mail et que tu es toujours disponible pour rédiger cette carte.');
-  lignes.push('');
-  lignes.push('Merci encore du fond du cœur pour ce lien que tu crées avec nos aînés isolés.');
-  lignes.push('Je te souhaite une journée douce et lumineuse,');
-  lignes.push('Les Porteurs de Chaleur');
+  p('', v('Une carte est prévue pour cette personne.', 'Une carte est prévue pour chaque personne.'), '');
+  p('Quelques mots sur l\'esprit de nos cartes : chacun est libre de trouver ses mots et sa manière d\'écrire, à la main ou à l\'ordinateur. Les quelques informations partagées sur '
+    + v('ton destinataire sont', 'tes destinataires sont') + ' simplement là pour donner une touche plus personnelle à cette attention, si tu souhaites t\'en inspirer.', '');
+  p('Ce qui nous tient à cœur, c\'est que derrière chaque carte, il y ait une personne qui s\'adresse à une autre avec simplicité et authenticité.', '');
+  p(v('Comment faire parvenir ta carte ?', 'Comment faire parvenir tes cartes ?'));
+  p('Plusieurs possibilités s\'offrent à toi :', '');
+  p(v('1. La déposer ou l\'envoyer dans la boîte aux lettres à Diegem', '1. Les déposer ou les envoyer dans la boîte aux lettres à Diegem'));
+  (await adresseDepot()).split(/\r?\n/).map((x) => x.trim()).filter(Boolean).forEach((x) => p('   ' + x));
+  p('', v('2. La déposer ou l\'envoyer au siège de notre ASBL à Uccle', '2. Les déposer ou les envoyer au siège de notre ASBL à Uccle'));
+  ADRESSE_SIEGE_ASBL.forEach((x) => p('   ' + x));
+  p('', v('3. L\'envoyer directement à l\'institution concernée', '3. Les envoyer directement aux institutions concernées'));
+  p('   ' + v('Son adresse figure dans les informations de jumelage ci-dessus.', 'Leurs adresses figurent dans les informations de jumelage ci-dessus.'));
+  p('', v('4. La déposer directement à l\'accueil de l\'institution', '4. Les déposer directement à l\'accueil des institutions'));
+  p('   ' + v('Si elle se trouve près de chez toi, tu peux également y déposer ta carte.', 'Si l\'une d\'elles se trouve près de chez toi, tu peux également y déposer ta carte.'), '');
+  p(v('Important : la carte doit être placée dans une enveloppe sur laquelle figurent clairement :', 'Important : une enveloppe par résident. Chaque carte doit être placée dans une enveloppe individuelle sur laquelle figurent clairement :'));
+  p('- le prénom du résident et son numéro de chambre, lorsqu\'il est communiqué',
+    '- le nom de l\'établissement auquel la carte est destinée',
+    '- la mention : « Les Porteurs de chaleur - à conserver pour la rencontre »', '');
+  if (plur) p('Si tu écris à plusieurs personnes, même dans des institutions différentes, tu peux tout à fait regrouper les enveloppes individuelles dans une seule grande enveloppe à envoyer ou déposer à Diegem ou à Uccle.', '');
+  p('L\'essentiel est que nous puissions identifier sans ambiguïté le destinataire et l\'établissement de ' + v('la carte', 'chaque carte') + '.', '');
+  p('Date limite de réception : ' + DATE_LIMITE_RECEPTION, '');
+  p('Pourquoi cette mention est-elle importante ?');
+  p(v('Parce que la carte ne doit pas être distribuée dès sa réception.', 'Parce que les cartes ne doivent pas être distribuées dès leur réception.'));
+  p('Notre ASBL organise les rencontres en concertation avec les institutions partenaires dans le respect des souhaits des résidents et de l\'organisation des équipes.');
+  p(v('La carte est donc conservée jusqu\'au jour convenu pour sa remise et sa lecture.', 'Les cartes sont donc conservées jusqu\'au jour convenu pour leur remise et leur lecture.'));
+  p('Si tu déposes directement une carte dans une institution, merci de bien préciser à l\'accueil qu\'elle doit être conservée pour cette rencontre.', '');
+  p('Les visites sont coordonnées exclusivement par notre ASBL. Il n\'est donc pas nécessaire de contacter l\'établissement pour organiser une rencontre individuelle.', '');
+  p('Pour terminer : peux-tu nous confirmer par retour de courriel que tu as bien reçu ' + v('ton jumelage et que tu pourras rédiger la carte prévue', 'tes jumelages et que tu pourras rédiger les cartes prévues')
+    + ' ? Lorsque tu ' + v('l\'auras envoyée ou déposée, un petit message nous indiquant où elle a été remise', 'les auras envoyées ou déposées, un petit message nous indiquant où elles ont été remises')
+    + ' nous aidera également à en assurer le suivi.', '');
+  p('Si un imprévu t\'empêche de participer, merci de nous prévenir afin que nous puissions nous organiser.', '');
+  p('Les informations concernant ' + v('le résident', 'les résidents') + ' sont confidentielles. Merci de ne pas les partager ni les publier.', '');
+  p('Et si tu as la moindre question, n\'hésite surtout pas à nous écrire à lesporteursdechaleur@gmail.com. Nous te répondrons avec plaisir.', '');
+  p('Merci encore pour le temps et l\'attention que tu offres à des personnes que tu ne connais pas encore.');
+  p('La carte n\'est qu\'un prétexte. Ce qui compte, c\'est la rencontre.', '');
+  p('Chaleureusement,', 'L\'équipe des Porteurs de chaleur', 'lesporteursdechaleur@gmail.com', 'www.lesporteursdechaleur.com');
 
   const sansAccord = liste.filter((r) => r.consentement_rgpd !== true).length;
   await journaliser(admin, 'email-porteur', porteurId, liste.length + ' résident(s) · accord RGPD manquant : ' + sansAccord + ' · brouillon seulement, rien envoyé');

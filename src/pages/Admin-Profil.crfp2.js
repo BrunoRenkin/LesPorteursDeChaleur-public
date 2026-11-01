@@ -96,6 +96,11 @@ function urlGmail(res) {
     + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(res.corps);
 }
 let emailEnCours = false;
+// 01/11 (demande de Bruno) : Gmail dans un NOUVEL onglet. `wixLocation.to` n'a pas de cible : le bouton reçoit le lien (propriétés link et target d'un bouton Wix), un second clic l'ouvre.
+// Relu après écriture : si Wix n'a pas gardé le lien, repli sur le même onglet. false = même onglet.
+const NOUVEL_ONGLET = true;
+const LIBELLE_LIEN_BROUILLON = 'Ouvrir le brouillon';
+let lienPret = false;
 // Éléments de la section Navigation propres à /adminorganisme : sans objet ici, repliés
 const IDS_SANS_OBJET = ['#TitreLinkResidents', '#TitreLinkJumelages', '#TitreLinkJumelage', '#TitreLinkJumeles'];
 
@@ -131,7 +136,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][AdminProfil] version du code : 2026-10-12-a', CREATION ? '(mode création)' : '');
+  console.log('[LPC][AdminProfil] version du code : 2026-11-01-a', CREATION ? '(mode création)' : '');
   try { cablerJumelages(); } catch (e) { console.error('[LPC][nav] jumelage KO:', e); }
   safe('inventaire', () => inventaire('AdminProfil'));
   safe('masquage erreur', hideErr);
@@ -689,7 +694,7 @@ function boutonEmail() {
   if (!b) { console.warn('[LPC][AdminProfil] #buttonSendToPorteur introuvable'); return; }
   if (d.emailPorteurPossible !== true) { cacher(b); return; }
   montrer(b);
-  if (typeof b.onClick === 'function') b.onClick(() => envoyerEmailPorteur(b));
+  if (typeof b.onClick === 'function') b.onClick(() => { if (!lienPret) envoyerEmailPorteur(b); });
 }
 async function envoyerEmailPorteur(bouton) {
   if (emailEnCours) return;
@@ -719,6 +724,20 @@ async function envoyerEmailPorteur(bouton) {
           note += 'Le texte du message a aussi été copié dans le presse-papiers. ';
         }
       } catch (e) { console.warn('[LPC][AdminProfil] copie dans le presse-papiers KO :', e && e.message); }
+    }
+    if (NOUVEL_ONGLET && bouton) {
+      try {
+        bouton.link = url;
+        bouton.target = '_blank';
+        const relu = String(bouton.link || '');
+        if (relu.indexOf('https://mail.google.com/') === 0) {
+          bouton.label = LIBELLE_LIEN_BROUILLON;
+          lienPret = true;   // le second clic ouvre le lien : le gestionnaire ne recompose pas le brouillon
+          showErr((note + 'Brouillon prêt : cliquez sur « ' + LIBELLE_LIEN_BROUILLON + ' » (nouvel onglet).').trim(), note ? COULEUR_QUESTION : '#1E8449');
+          return;
+        }
+        console.warn('[LPC][AdminProfil] lien du bouton non conservé par Wix, repli même onglet');
+      } catch (e) { console.warn('[LPC][AdminProfil] lien nouvel onglet KO, repli même onglet :', e && e.message); }
     }
     if (note) showErr(note.trim(), COULEUR_QUESTION);
     wixLocation.to(url);

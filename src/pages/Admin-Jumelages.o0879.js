@@ -27,11 +27,15 @@ import wixWindowFrontend from 'wix-window-frontend';
 const TEXTE_LIBRE = ['interets', 'infosimportantes', 'adresse'];   // 07/10 : cellules de texte libre tronquées à l'affichage (2 lignes maximum)
 const LONGUEUR_MAX_CELLULE = 60;
 const coupe = (id, t) => (TEXTE_LIBRE.includes(id) && t.length > LONGUEUR_MAX_CELLULE ? t.slice(0, LONGUEUR_MAX_CELLULE - 1).trimEnd() + '…' : t);
-const VERSION = '2026-10-12-d';   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
+const VERSION = '2026-11-01-a';   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
 const NB_CELLULES = 10;
 const COULEUR_ERREUR = '#C0392B';
 const CLASSE_TEXTE = 'font_8';
 const LIBELLE_EMAIL = 'Mail au porteur';
+// 01/11 (demande de Bruno) : Gmail dans un NOUVEL onglet. `wixLocation.to` n'a pas de cible et une ouverture lancée après un appel serveur est bloquée par le navigateur :
+// on écrit donc un vrai lien <a target="_blank"> dans le HTML de #c9 (voie testée sur /admin le 13/10) ; un second clic l'ouvre. false = même onglet.
+const NOUVEL_ONGLET = true;
+const LIBELLE_LIEN_BROUILLON = 'Ouvrir le brouillon';
 const IDS_SELECT = ['#SelectPorteur'];
 const IDS_REPETEUR = ['#repeater'];
 const IDS_TITRE = ['#TitreAdmin', '#titreAdmin'];
@@ -362,8 +366,9 @@ function remplirItem($item, ligne) {
   });
   safe('« Mail au porteur »', () => {
     if (!mail) return;
+    ligne.lienPret = false;   // ligne redessinée : le lien du brouillon n'est plus dans la cellule
     peindreTexteAction(mail, ligne.emailPossible ? LIBELLE_EMAIL : '', 'plein');
-    mail.onClick(() => { if (ligne.emailPossible) envoyerEmail(mail, ligne); });
+    mail.onClick(() => { if (ligne.emailPossible && !ligne.lienPret) envoyerEmail(mail, ligne); });
   });
 }
 
@@ -471,6 +476,14 @@ async function envoyerEmail(bouton, ligne) {
           note += 'Le texte du message a aussi été copié dans le presse-papiers. ';
         }
       } catch (e) { console.warn('[LPC][AdminJumelage] copie dans le presse-papiers KO :', e && e.message); }
+    }
+    if (NOUVEL_ONGLET && bouton && bouton.html !== undefined) {
+      try {
+        bouton.html = '<p class="' + CLASSE_TEXTE + '"><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">' + LIBELLE_LIEN_BROUILLON + '</a></p>';
+        ligne.lienPret = true;   // le second clic ouvre le lien : le gestionnaire ne recompose pas le brouillon
+        showErr((note + 'Brouillon prêt : cliquez sur « ' + LIBELLE_LIEN_BROUILLON + ' » (nouvel onglet).').trim(), note ? '#B9770E' : '#1E8449');
+        return;
+      } catch (e) { console.warn('[LPC][AdminJumelage] lien nouvel onglet KO, repli même onglet :', e && e.message); }
     }
     if (note) showErr(note.trim(), '#B9770E');
     wixLocation.to(url);
