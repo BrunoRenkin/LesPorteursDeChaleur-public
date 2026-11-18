@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-10-28-h';   // 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-11-18-a';   // 18/11 (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -187,7 +187,19 @@ function texteCellule(c, ligne) {
   // 07/10 : texte libre tronqué à l'affichage (2 lignes maximum) ; le tri, la recherche et l'export gardent le texte complet
   if (TEXTE_LIBRE.includes(c.id) && v.length > LONGUEUR_MAX_CELLULE) v = v.slice(0, LONGUEUR_MAX_CELLULE - 1).trimEnd() + '…';
   if (c.date && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v.slice(8, 10) + '/' + v.slice(5, 7) + '/' + v.slice(0, 4);
+  if (c.id === 'statuts' && onglet === 'membres') return statutsAffiches(v, ligne);
   return v;
+}
+
+/** 18/11 (Bruno) : sur une ligne de relance, la colonne Statuts passait sur 3 lignes. Velo ne permet pas de changer la largeur d'une cellule :
+ *  on retire de l'AFFICHAGE ce que #c2 montre déjà (« À relancer », « Relance n°X · date heure ») et on abrège « Pas de profil, juste un compte… ».
+ *  Le filtre, la recherche et l'export gardent le texte complet (seul l'affichage change). */
+function statutsAffiches(v, ligne) {
+  const relanceEnC2 = ligne && (ligne.relance === true || ligne.relanceRouvrir === true);
+  const parts = String(v || '').split(', ').filter(Boolean)
+    .filter((s) => !relanceEnC2 || (s !== 'À relancer' && !/^Relance n°/.test(s)))
+    .map((s) => (/^Pas de profil/.test(s) ? 'Pas de profil' : s));
+  return parts.join(', ');
 }
 
 /** Remplit un item du répéteur : cellules de l'onglet courant, les autres masquées. */
