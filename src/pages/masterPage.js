@@ -14,7 +14,7 @@ import wixLocation from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
 
 // Version du code global (estampille, console : [LPC][MP]).
-const VERSION_MP = '2026-11-18-b';   // 18/11 (b) : déconnexion depuis une page réservée journalisée + 2e tentative de redirection (Wix ouvrait la popup d'inscription sur /mon-profil) ; (a) : bouton #ConnexionBtn (visiteur non connecté) à la place du bouton de connexion de Wix
+const VERSION_MP = '2026-11-18-c';   // 18/11 (c) : bouton de connexion cherché sous plusieurs ID (l'accueil a son propre en-tête) ; (b) : déconnexion depuis une page réservée journalisée + 2e tentative de redirection (Wix ouvrait la popup d'inscription sur /mon-profil) ; (a) : bouton #ConnexionBtn (visiteur non connecté) à la place du bouton de connexion de Wix
 
 // Redirection après connexion (Bruno, 08/10) : un membre qui se connecte depuis une page PUBLIQUE
 // (accueil, pages d'information, pages /auth/* de réinitialisation du mot de passe) arrive sur /mon-profil.
@@ -115,12 +115,20 @@ async function majLienAdmin() {
 // de Wix, qui ouvrait l'inscription) ; membre connecté : masquée, l'avatar de Wix reste visible.
 // Velo n'a pas de z-index : l'ordre d'empilement se règle dans l'éditeur (image au premier plan, hors de toute pile).
 // Clic : si l'image porte un lien dans l'éditeur, il est respecté ; sinon le code ouvre la fenêtre de Wix en mode CONNEXION.
-const ID_BOUTON_CONNEXION = '#ConnexionBtn';
-let clicConnexionBranche = false;
+// 18/11 (c) : l'accueil a son propre en-tête (comme #lienAdminHP) et l'éditeur refuse un même ID dans deux en-têtes :
+// l'image des autres pages porte un autre ID. Tous ceux que la page contient sont pilotés.
+const IDS_BOUTON_CONNEXION = ['#ConnexionBtn', '#ConnexionBtn2', '#ConnexionBtnHP'];
+const clicConnexionBranche = {};
 function majBoutonConnexion() {
-  let el = null;
-  try { el = $w(ID_BOUTON_CONNEXION); if (!el || el.length === 0) el = null; } catch (e) { el = null; }
-  if (!el || typeof el.show !== 'function') { console.log('[LPC][MP] ' + ID_BOUTON_CONNEXION + ' absent de cette page'); return; }
+  let trouve = false;
+  IDS_BOUTON_CONNEXION.forEach((id) => {
+    let el = null;
+    try { el = $w(id); if (!el || el.length === 0 || typeof el.show !== 'function') el = null; } catch (e) { el = null; }
+    if (el) { trouve = true; majUnBoutonConnexion(el, id); }
+  });
+  if (!trouve) console.log('[LPC][MP] aucun bouton de connexion sur cette page (' + IDS_BOUTON_CONNEXION.join(', ') + ')');
+}
+function majUnBoutonConnexion(el, ID_BOUTON_CONNEXION) {
   const connecte = authentication.loggedIn();
   if (connecte) {
     try { el.hide(); } catch (e) { /* ignoré */ }
@@ -130,8 +138,8 @@ function majBoutonConnexion() {
   }
   let lien = '';
   try { lien = String(el.link || ''); } catch (e) { lien = ''; }
-  if (!clicConnexionBranche && !lien && typeof el.onClick === 'function') {
-    clicConnexionBranche = true;
+  if (!clicConnexionBranche[ID_BOUTON_CONNEXION] && !lien && typeof el.onClick === 'function') {
+    clicConnexionBranche[ID_BOUTON_CONNEXION] = true;
     el.onClick(() => {
       if (authentication.loggedIn()) return;
       console.log('[LPC][MP] clic sur ' + ID_BOUTON_CONNEXION + ' : fenêtre de connexion');
