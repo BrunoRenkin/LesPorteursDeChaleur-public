@@ -13,11 +13,13 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 
-const VERSION = '2026-10-19-b';
+const VERSION = '2026-11-18-a';   // 18/11 (a) : clic sur « Créer » journalisé (champs remplis oui / non, jamais leur contenu) ; register() sans réponse après 30 s : trace + message à l'écran (signalement « il ne se passe rien », logs du 17/11)
 const DESTINATION = '/accueillir-des-porteur-de-chaleur';   // F2 (Accueillant)
 
 const LIBELLE_ATTENTE = 'Création en cours…';
 const MDP_MIN = 8;
+const DELAI_REGISTER_MS = 30000;   // 18/11 : au-delà, register() est jugé bloqué (test de sécurité fermé, invisible ou refusé ?)
+const MESSAGE_LENT = 'La création de votre compte prend plus de temps que prévu. Si une fenêtre de vérification « Je ne suis pas un robot » est ouverte, terminez-la. Sinon, rechargez la page et recommencez.';
 
 const EL = {
   bloc: ['#boxInscription', '#boxConnexion'],
@@ -73,6 +75,9 @@ async function creer() {
   const mdp = String((champMotDePasse() || {}).value || '');
   const conf = un(EL.confirmation);
   const consent = un(EL.consentement);
+  // 18/11 : trace du clic (avant : aucun log, un blocage ici ne laissait aucune trace). Jamais le contenu des champs.
+  console.log('[LPC][Creation-Accueillant] clic sur Créer | e-mail rempli : ' + Boolean(email) + ' | mot de passe rempli : ' + Boolean(mdp)
+    + (conf ? ' | confirmation identique : ' + (String(conf.value || '') === mdp) : '') + (consent ? ' | consentement : ' + Boolean(consent.checked) : ''));
 
   if (!email || !mdp) return message('Renseignez votre e-mail et choisissez un mot de passe.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return message('Cette adresse e-mail ne semble pas valide.');
@@ -82,8 +87,19 @@ async function creer() {
 
   debut = Date.now();
   attente(true);
+  let lent = false;
+  const minuteur = setTimeout(() => {
+    // 18/11 : register() n'a pas répondu (le reCAPTCHA de Wix s'ouvre pendant cet appel) : on le dit à la personne, le loader reste
+    if (redirige) return;
+    lent = true;
+    console.warn('[LPC][Creation-Accueillant] register sans réponse après ' + DELAI_REGISTER_MS + ' ms (test de sécurité non terminé ?)');
+    message(MESSAGE_LENT, true);
+  }, DELAI_REGISTER_MS);
   try {
+    console.log('[LPC][Creation-Accueillant] register lancé');
     const res = await authentication.register(email, mdp);
+    clearTimeout(minuteur);
+    if (lent) console.log('[LPC][Creation-Accueillant] register : réponse tardive après ' + (Date.now() - debut) + ' ms');
     const statut = res && res.status;
     chrono('register terminé (statut ' + statut + ')');
     if (statut === 'PENDING') {
@@ -102,6 +118,7 @@ async function creer() {
     console.log('[LPC][Creation-Accueillant] compte créé et connecté, redirection vers', DESTINATION);
     allerAuFormulaire();
   } catch (e) {
+    clearTimeout(minuteur);
     const brut = [e && e.name, e && e.code, e && e.message].filter(Boolean).join(' | ');
     console.error('[LPC][Creation-Accueillant] création KO :', brut || erreurTxt(e));   // ni e-mail ni mot de passe
     attente(false);
