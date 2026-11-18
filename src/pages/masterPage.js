@@ -14,7 +14,7 @@ import wixLocation from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
 
 // Version du code global (estampille, console : [LPC][MP]).
-const VERSION_MP = '2026-10-26-a';
+const VERSION_MP = '2026-11-18-a';   // 18/11 : bouton #ConnexionBtn (visiteur non connecté) à la place du bouton de connexion de Wix
 
 // Redirection après connexion (Bruno, 08/10) : un membre qui se connecte depuis une page PUBLIQUE
 // (accueil, pages d'information, pages /auth/* de réinitialisation du mot de passe) arrive sur /mon-profil.
@@ -110,12 +110,47 @@ async function majLienAdmin() {
   } catch (e) { console.warn('[LPC][MP] estAdmin KO:', e && e.message); }
 }
 
+// Bouton de connexion de l'en-tête (Bruno, 18/11) : image #ConnexionBtn, masquée par défaut dans l'éditeur, posée au même
+// endroit que l'avatar de la barre de connexion Wix. Visiteur non connecté : l'image est affichée (elle recouvre le bouton
+// de Wix, qui ouvrait l'inscription) ; membre connecté : masquée, l'avatar de Wix reste visible.
+// Velo n'a pas de z-index : l'ordre d'empilement se règle dans l'éditeur (image au premier plan, hors de toute pile).
+// Clic : si l'image porte un lien dans l'éditeur, il est respecté ; sinon le code ouvre la fenêtre de Wix en mode CONNEXION.
+const ID_BOUTON_CONNEXION = '#ConnexionBtn';
+let clicConnexionBranche = false;
+function majBoutonConnexion() {
+  let el = null;
+  try { el = $w(ID_BOUTON_CONNEXION); if (!el || el.length === 0) el = null; } catch (e) { el = null; }
+  if (!el || typeof el.show !== 'function') { console.log('[LPC][MP] ' + ID_BOUTON_CONNEXION + ' absent de cette page'); return; }
+  const connecte = authentication.loggedIn();
+  if (connecte) {
+    try { el.hide(); } catch (e) { /* ignoré */ }
+  } else {
+    try { el.expand(); } catch (e) { /* ignoré */ }
+    try { el.show(); } catch (e) { /* ignoré */ }
+  }
+  let lien = '';
+  try { lien = String(el.link || ''); } catch (e) { lien = ''; }
+  if (!clicConnexionBranche && !lien && typeof el.onClick === 'function') {
+    clicConnexionBranche = true;
+    el.onClick(() => {
+      if (authentication.loggedIn()) return;
+      console.log('[LPC][MP] clic sur ' + ID_BOUTON_CONNEXION + ' : fenêtre de connexion');
+      authentication.promptLogin({ mode: 'login', modal: true })
+        .catch((e) => console.warn('[LPC][MP] fenêtre de connexion fermée ou refusée :', e && e.message));
+    });
+  }
+  console.log('[LPC][MP] ' + ID_BOUTON_CONNEXION + ' : ' + (connecte ? 'masqué (membre connecté)' : 'affiché (visiteur)')
+    + ' · clic : ' + (lien ? 'lien de l\'éditeur (' + lien + ')' : 'fenêtre de connexion par le code'));
+}
+
 $w.onReady(() => {
   console.log('[LPC][MP] version du code global :', VERSION_MP, '· chemin :', (wixLocation.path || []).join('/'));
   appliquerRedirectionEnAttente();
   appliquerRedirectionDeconnexion();
   majLienAdmin();
+  majBoutonConnexion();
   authentication.onLogout(() => {
+    majBoutonConnexion();
     const segment = segmentCourant() || segmentMemorise;
     if (!pageReservee(segment)) { console.log('[LPC][MP] déconnexion depuis une page publique : on reste sur la page'); return; }
     try { session.setItem(CLE_DECONNEXION, String(Date.now())); } catch (e) { console.warn('[LPC][MP] drapeau de déconnexion non posé :', e && e.message); }
@@ -123,6 +158,7 @@ $w.onReady(() => {
   });
   authentication.onLogin(async () => {
     majLienAdmin();
+    majBoutonConnexion();
     try {
       const res = await syncCurrentMemberToCollection();
       console.log('[LPC] onLogin sync:', res && res.action);
