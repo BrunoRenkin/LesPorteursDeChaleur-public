@@ -14,7 +14,7 @@ import wixLocation from 'wix-location-frontend';
 import { session } from 'wix-storage-frontend';
 
 // Version du code global (estampille, console : [LPC][MP]).
-const VERSION_MP = '2026-11-18-a';   // 18/11 : bouton #ConnexionBtn (visiteur non connecté) à la place du bouton de connexion de Wix
+const VERSION_MP = '2026-11-18-b';   // 18/11 (b) : déconnexion depuis une page réservée journalisée + 2e tentative de redirection (Wix ouvrait la popup d'inscription sur /mon-profil) ; (a) : bouton #ConnexionBtn (visiteur non connecté) à la place du bouton de connexion de Wix
 
 // Redirection après connexion (Bruno, 08/10) : un membre qui se connecte depuis une page PUBLIQUE
 // (accueil, pages d'information, pages /auth/* de réinitialisation du mot de passe) arrive sur /mon-profil.
@@ -154,7 +154,11 @@ $w.onReady(() => {
     const segment = segmentCourant() || segmentMemorise;
     if (!pageReservee(segment)) { console.log('[LPC][MP] déconnexion depuis une page publique : on reste sur la page'); return; }
     try { session.setItem(CLE_DECONNEXION, String(Date.now())); } catch (e) { console.warn('[LPC][MP] drapeau de déconnexion non posé :', e && e.message); }
+    console.log('[LPC][MP] déconnexion depuis une page réservée (/' + segment + ') : retour vers', PAGE_APRES_DECONNEXION);
     wixLocation.to(PAGE_APRES_DECONNEXION);
+    // 18/11 : Wix peut ignorer cette navigation et ouvrir sa popup de connexion / inscription (page réservée) ; 2e essai,
+    // et le code des deux popups lit aussi le drapeau. Si la navigation a abouti, ce minuteur meurt avec la page.
+    setTimeout(() => { if (!authentication.loggedIn() && pageReservee(segmentCourant())) wixLocation.to(PAGE_APRES_DECONNEXION); }, 1500);
   });
   authentication.onLogin(async () => {
     majLienAdmin();
