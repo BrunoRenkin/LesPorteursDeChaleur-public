@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-11-01-a';   // 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-11-19-a';   // 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
@@ -89,6 +89,20 @@ const contientMots = (texte, mots) => {
 };
 const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const ecrit = (caps) => asArr(caps).some((c) => c && sansAccents(c.capacite).includes('ecrire'));
+// 19/11 (Bruno) : capacités d'un Porteur montrées dans la colonne Statuts de la liste Membres, et filtres associés.
+// Détection sur des radicaux sans accents (mêmes radicaux que statutsDepuisCapacites de mon-profil.web.js) : « Écrire une ou plusieurs cartes »,
+// « Lecture de cartes », « Partager un talent », « Transporter / accompagner ». Ordre = ordre d'affichage.
+const CAPS_PORTEUR = [
+  { radical: 'ecrire', court: 'Écrire', filtre: 'Tous les porteurs Rédacteurs' },
+  { radical: 'lecture', court: 'Lire', filtre: 'Tous les porteurs Lecteurs' },
+  { radical: 'talent', court: 'Talent', filtre: 'Tous les porteurs Talent' },
+  { radical: 'transport', court: 'Transport', filtre: 'Tous les porteurs Transport' },
+];
+const FILTRES_CAPS_PORTEUR = ['Tous les porteurs Lecteurs', 'Tous les porteurs Rédacteurs', 'Tous les porteurs Talent', 'Tous les porteurs Transport'];   // ordre de la liste déroulante (demande de Bruno)
+const capsPorteur = (caps) => {
+  const ls = asArr(caps).map((c) => sansAccents(c && c.capacite));
+  return CAPS_PORTEUR.filter((k) => ls.some((l) => l.includes(k.radical)));
+};
 
 async function tout(col, ...refs) {
   let q = wixData.query(col).limit(LIMITE);
@@ -284,6 +298,8 @@ async function lignesMembres() {
     const cartes = ecrit(m.capacites);
     const max = Number(m.nbResidentsMax) || 0;
     const encours = j.parPorteur.get(m._id) || 0;
+    const caps = aStatut(statuts, 'porteur') ? capsPorteur(m.capacites) : [];   // 19/11 : capacités affichées et filtrées pour les seuls Porteurs
+    const statutsAvecCaps = statuts.map((s) => (sansAccents(s) === 'porteur' && caps.length ? `${s} (${caps.map((k) => k.court).join(', ')})` : s));
     const etatRelance = relanceEtat(m, statuts);
     const relance = etatRelance.due;   // 28/10 : « Relancer » affiché pour les personnes à relancer aujourd'hui ; recontrôlé par le serveur au clic
     // 28/10 (Bruno) : une personne déjà relancée et toujours incomplète RESTE dans la liste « À relancer » avec le statut « Relance n°X · date heure », cliquable : le clic rouvre le brouillon de cette relance (sans la recompter)
@@ -298,7 +314,7 @@ async function lignesMembres() {
       email: m.email || '',
       telephone: m.telephone || '',
       localite: m.localite || '',
-      statuts: [...statuts, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
+      statuts: [...statutsAvecCaps, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 19/11 : « Porteur (Écrire, Lire…) »   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
       cartes: cartes ? `${encours} / ${max || '?'}` : '',
       ...dates(m),
@@ -306,11 +322,11 @@ async function lignesMembres() {
       emailNonVerifie,
       emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
       relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
-      filtres: [...statuts, cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
+      filtres: [...statuts, ...caps.map((k) => k.filtre), cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
     };
   });
   const nonValides = await comptesWixSansFiche(membres, itemsWix, await relancesComptes(), signature);
-  return { lignes: [...lignes, ...nonValides], options: ['Porteur', 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
+  return { lignes: [...lignes, ...nonValides], options: ['Porteur', ...FILTRES_CAPS_PORTEUR, 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
 }
 
 async function lignesOrganismes() {
