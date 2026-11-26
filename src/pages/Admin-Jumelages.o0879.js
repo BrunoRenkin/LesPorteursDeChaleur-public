@@ -1,5 +1,5 @@
 // Code de PAGE « Adminjumelage » (/adminjumelages) : jumelage MANUEL porteur <-> résident, par un administrateur.
-// version du code : 2026-11-26-a   (26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
+// version du code : 2026-11-26-b   (26/11 b : « Jumeler en lot » : trace à chaque clic, confirmation aussi dans #errorText, loader #loaderJummelage pendant le traitement ; 26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
 //   #c8 masqué ; Résident -> lien vers /adminresidents, Institution -> lien vers /adminorganisme)
 //
 // Page « Membres uniquement » : le contrôle réel est dans le backend (backend/admin.web.js -> backend/lpc-acces.js). Aucune
@@ -30,9 +30,10 @@ import wixWindowFrontend from 'wix-window-frontend';
 const TEXTE_LIBRE = ['interets', 'infosimportantes', 'adresse'];   // 07/10 : cellules de texte libre tronquées à l'affichage (2 lignes maximum)
 const LONGUEUR_MAX_CELLULE = 60;
 const coupe = (id, t) => (TEXTE_LIBRE.includes(id) && t.length > LONGUEUR_MAX_CELLULE ? t.slice(0, LONGUEUR_MAX_CELLULE - 1).trimEnd() + '…' : t);
-const VERSION = '2026-11-26-a';   // 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
+const VERSION = '2026-11-26-b';   // 26/11 (b) : « Jumeler en lot » : trace de chaque clic, confirmation visible dans #errorText, loader #loaderJummelage ; 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
 const NB_CELLULES = 10;
 const COULEUR_ERREUR = '#C0392B';
+const COULEUR_CONFIRMATION = '#C94001';   // 26/11 b : demande de confirmation du jumelage en lot (orange du site)
 const CLASSE_TEXTE = 'font_8';
 const LIBELLE_EMAIL = 'Mail au porteur';
 // 01/11 (demande de Bruno) : Gmail dans un NOUVEL onglet. `wixLocation.to` n'a pas de cible et une ouverture lancée après un appel serveur est bloquée par le navigateur :
@@ -48,6 +49,7 @@ const IDS_FILTRE = ['#dropdownfiltre', '#dropdownFiltre'];   // filtre d'afficha
 const IDS_TEXTE_EMAIL = ['#texteEmail'];
 const IDS_LOT = ['#btnJumelerLot', '#BtnJumelerLot', '#btnJumelageLot', '#buttonJumelerLot'];   // 26/11 : bouton « Jumeler en lot » (à créer dans l'éditeur, hors du répéteur)
 const DUREE_CONFIRMATION_LOT_MS = 6000;
+const IDS_LOADER = ['#loaderJummelage', '#loaderJumelage', '#LoaderJummelage', '#LoaderJumelage'];   // 26/11 b : animation affichée pendant le jumelage en lot (créée par Bruno ; ID avec deux « m »)
 const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // ⚠️ compte Gmail d'envoi à CONFIRMER par Bruno (vide = compte Google par défaut du navigateur)
 const LONGUEUR_MAX_URL = 6000;   // au-delà, le texte est aussi copié dans le presse-papiers (⚠️ limite réelle de Gmail non vérifiée)
 /** Fenêtre de rédaction Gmail pré-remplie (Bruno, 04/10 : l'envoi se fait depuis Gmail, plus de mailto). Rien n'est envoyé : l'admin relit puis envoie. */
@@ -119,7 +121,8 @@ $w.onReady(async () => {
     if (r) r.onItemReady(($item, ligne) => remplirItem($item, ligne));
   });
   safe('en-têtes', afficherEntetes);
-  safe('bouton Jumeler en lot', () => { const b = premier(IDS_LOT); if (b) cacher(b); else console.warn('[LPC][AdminJumelage] #btnJumelerLot introuvable : jumelage en lot indisponible (bouton à créer dans l’éditeur)'); });
+  safe('loader', () => { const l = premier(IDS_LOADER); if (l) l.hide(); else console.warn('[LPC][AdminJumelage] #loaderJummelage introuvable : pas d’animation pendant le jumelage en lot'); });
+  safe('bouton Jumeler en lot', () => { const b = premier(IDS_LOT); if (b) { console.log('[LPC][AdminJumelage] bouton Jumeler en lot trouvé :', b.id, '(' + b.type + ')'); cacher(b); } else console.warn('[LPC][AdminJumelage] #btnJumelerLot introuvable : jumelage en lot indisponible (bouton à créer dans l’éditeur)'); });
 
   await charger(true);
 });
@@ -467,7 +470,10 @@ function libelleBouton(b, texte) {
 function peindreLot() {
   const b = premier(IDS_LOT);
   if (!b) return;
-  if (!lotCable && typeof b.onClick === 'function') { lotCable = true; b.onClick(() => jumelerEnLot(b)); }
+  if (!lotCable) {
+    if (typeof b.onClick === 'function') { lotCable = true; b.onClick(() => jumelerEnLot(b)); console.log('[LPC][AdminJumelage] clic du bouton Jumeler en lot branché'); }
+    else console.warn('[LPC][AdminJumelage] le bouton Jumeler en lot n’accepte pas de clic (type ' + b.type + ')');
+  }
   lotConfirme = 0;
   const n = nbLot();
   if (!d.selection || n < 1) { cacher(b); return; }
@@ -476,20 +482,25 @@ function peindreLot() {
   montrer(b);
 }
 async function jumelerEnLot(b) {
-  if (occupe || !d.selection) return;
+  console.log('[LPC][AdminJumelage] clic Jumeler en lot | occupé :', occupe, '| porteur choisi :', Boolean(d.selection), '| à jumeler :', nbLot(), '| confirmation en attente :', Boolean(lotConfirme));
+  if (occupe) { showErr('Un traitement est déjà en cours, patientez.'); return; }
+  if (!d.selection) { showErr(MSG_SANS_PORTEUR); return; }
   const n = nbLot();
   if (n < 1) { showErr('Aucun résident à jumeler dans la liste affichée.'); return; }
   const t = Date.now();
   if (!lotConfirme || t - lotConfirme > DUREE_CONFIRMATION_LOT_MS) {
     lotConfirme = t;
     libelleBouton(b, 'Confirmer : ' + n + ' résident' + (n > 1 ? 's' : '') + ' ?');
-    setTimeout(() => { if (lotConfirme === t && !occupe) peindreLot(); }, DUREE_CONFIRMATION_LOT_MS);
+    showErr('Cliquez encore sur le bouton dans les ' + Math.round(DUREE_CONFIRMATION_LOT_MS / 1000) + ' secondes pour jumeler ' + n + ' résident' + (n > 1 ? 's' : '') + ' avec ' + d.selection.nom + '.', COULEUR_CONFIRMATION);
+    setTimeout(() => { if (lotConfirme === t && !occupe) { peindreLot(); hideErr(); } }, DUREE_CONFIRMATION_LOT_MS);
     return;
   }
   lotConfirme = 0;
   hideErr();
   occupe = true;
   libelleBouton(b, 'En cours…');
+  const loader = premier(IDS_LOADER);
+  if (loader) { try { loader.show(); } catch (e) { /* ignoré */ } }
   try { if (typeof b.disable === 'function') b.disable(); } catch (e) { /* ignoré */ }
   const porteur = d.selection.id;
   const nom = d.selection.nom;
@@ -517,11 +528,15 @@ async function jumelerEnLot(b) {
     occupe = false;
   }
   porteurChoisi = porteur;
-  if (fraiche) {
-    const msg = premier(IDS_ERREUR);   // le message de réussite reste affiché : appliquer() n'efface pas #errorText
-    appliquer(fraiche);
-    if (msg) montrer(msg);
-  } else await charger(false);
+  try {
+    if (fraiche) {
+      const msg = premier(IDS_ERREUR);   // le message de réussite reste affiché : appliquer() n'efface pas #errorText
+      appliquer(fraiche);
+      if (msg) montrer(msg);
+    } else await charger(false);
+  } finally {
+    if (loader) { try { loader.hide(); } catch (e) { /* ignoré */ } }   // masqué seulement une fois la liste actualisée
+  }
 }
 
 // ─── e-mail de jumelage au porteur (03/10, bouton de LIGNE depuis le 04/10) ───
