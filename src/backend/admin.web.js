@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-11-26-b';   // 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-11-26-c';   // 26/11 (c) : liste Membres : colonne « Photo + accord de diffusion » (« Oui / Non ») à la place du téléphone à l'écran (le téléphone reste dans l'export et la recherche) ; 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const PLAFOND_PORTEURS = 4;   // 26/11 (Bruno) : nombre maximum de porteurs (donc de cartes) par résident ; décision du 12/10 « 1 à 2 » portée à 3, puis à 4 le même jour
 const COL_TICKETS = 'Tickets_Admin';
@@ -90,6 +90,11 @@ const contientMots = (texte, mots) => {
 };
 const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const ecrit = (caps) => asArr(caps).some((c) => c && sansAccents(c.capacite).includes('ecrire'));
+// 26/11 (Bruno) : colonne « Photo + accord de diffusion » de la liste Membres : « Oui / Non » = photo enregistrée / consentement image.
+// Photo contrôlée en JS (isNotEmpty n'est pas fiable sur un champ Image), même motif que porteurs-public.web.js.
+const aUnePhoto = (p) => typeof p === 'string' && /^(wix:image:\/\/|wix:\/\/|https?:\/\/)\S{8,}/.test(p.trim());
+const ouiNon = (b) => (b ? 'Oui' : 'Non');
+const photoEtAccord = (m) => ouiNon(aUnePhoto(m.photo)) + ' / ' + ouiNon(m.consentement_photo === true);
 // 19/11 (Bruno) : capacités d'un Porteur montrées dans la colonne Statuts de la liste Membres, et filtres associés.
 // Détection sur des radicaux sans accents (mêmes radicaux que statutsDepuisCapacites de mon-profil.web.js) : « Écrire une ou plusieurs cartes »,
 // « Lecture de cartes », « Partager un talent », « Transporter / accompagner ». Ordre = ordre d'affichage.
@@ -208,6 +213,7 @@ async function comptesWixSansFiche(membres, items, rels = new Map(), signature =
           nom: `${c.firstName || ''} ${c.lastName || ''}`.trim() || m.loginEmail || '(sans nom)',   // 08/10 : sans prénom ni nom, l'e-mail (lien mailto) sert de nom
           email: m.loginEmail || '',
           telephone: String(tel),
+          photo: 'Non / Non',   // 26/11 : pas de fiche, donc ni photo ni accord enregistrés
           localite: '',
           statuts: [LIB_SANS_PROFIL, relance ? FILTRE_RELANCE : '', relanceTexte].filter(Boolean).join(', '),   // 08/10 : intitulés demandés par Bruno ; 28/10 : + « À relancer » / « Relance n°X »
           organisation: '',
@@ -320,6 +326,7 @@ async function lignesMembres() {
       nom: `${m.prenom || ''} ${m.nom || ''}`.trim() || m.email || '(sans nom)',   // 08/10 : sans prénom ni nom, l'e-mail (lien mailto) sert de nom
       email: m.email || '',
       telephone: m.telephone || '',
+      photo: photoEtAccord(m),   // 26/11 : « Oui / Non » (photo / accord de diffusion)
       localite: m.localite || '',
       statuts: [...statutsAvecCaps, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 19/11 : « Porteur (Écrire, Lire…) »   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
@@ -418,7 +425,7 @@ async function lignesFiltrees(params = {}) {
   const gardees = lignes.filter((l) => {
     if (filtre !== TOUS && !l.filtres.some((f) => sansAccents(f) === filtre)) return false;
     if (!q) return true;
-    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail' && k !== 'relanceRaison').map(([, v]) => v).join(' '));
+    const meule = sansAccents(Object.entries(l).filter(([k]) => k !== '_id' && k !== '_jum' && k !== 'filtres' && k !== 'cree' && k !== 'modifie' && k !== 'nonValide' && k !== 'emailNonVerifie' && k !== 'emailPossible' && k !== 'relance' && k !== 'relanceRouvrir' && k !== 'relanceTexte' && k !== 'relanceMail' && k !== 'relanceRaison' && k !== 'photo').map(([, v]) => v).join(' '));
     return q.split(/\s+/).every((mot) => meule.includes(mot));
   });
   gardees.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
