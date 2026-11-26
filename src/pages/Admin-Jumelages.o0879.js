@@ -1,5 +1,5 @@
 // Code de PAGE « Adminjumelage » (/adminjumelages) : jumelage MANUEL porteur <-> résident, par un administrateur.
-// version du code : 2026-11-26-a   (26/11 a : jusqu'à 3 porteurs par résident, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
+// version du code : 2026-11-26-a   (26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
 //   #c8 masqué ; Résident -> lien vers /adminresidents, Institution -> lien vers /adminorganisme)
 //
 // Page « Membres uniquement » : le contrôle réel est dans le backend (backend/admin.web.js -> backend/lpc-acces.js). Aucune
@@ -9,7 +9,7 @@
 //     site (ceux de sa localité d'abord) et les siens
 //   - bouton « Jumelage » de la navigation (?tous=1, sans ticket) : TOUS les résidents actifs du site
 // La page ne décide de rien : chaque ligne porte l'action que le SERVEUR autorise (« jumeler », « annuler » ou aucune), et le
-// serveur la recalcule à chaque clic. 26/11 : jusqu'à 3 porteurs par résident (plafond fixé par le serveur) : une ligne par jumelage en cours
+// serveur la recalcule à chaque clic. 26/11 : jusqu'à 4 porteurs par résident (plafond fixé par le serveur, PLAFOND_PORTEURS) : une ligne par jumelage en cours
 // (« Annuler » ce jumelage, « Mail au porteur » de ce porteur) et une ligne « à jumeler » tant que le plafond n'est pas atteint.
 // « Jumeler » crée un jumelage `actif`, « Annuler » passe le jumelage à `annule` (rien n'est supprimé).
 // « Jumeler en lot » (#btnJumelerLot, bouton hors du répéteur, facultatif) : le porteur choisi reçoit autant de résidents que de places
