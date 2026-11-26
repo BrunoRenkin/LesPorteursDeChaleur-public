@@ -61,8 +61,9 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-11-19-a';   // 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-11-26-a';   // 26/11 (a) : jusqu'à PLAFOND_PORTEURS (3) porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
+const PLAFOND_PORTEURS = 3;   // 26/11 (Bruno) : nombre maximum de porteurs (donc de cartes) par résident ; décision du 12/10 « 1 à 2 » portée à 3
 const COL_TICKETS = 'Tickets_Admin';
 const DUREE_TICKET_MS = 2 * 60 * 60 * 1000;
 const ONGLETS = ['membres', 'organismes', 'residents'];
@@ -116,12 +117,18 @@ async function jumelagesEnCours() {
     .limit(LIMITE).find({ suppressAuth: true })).items;
   const parPorteur = new Map();
   const parResident = new Map();
-  const porteurDe = new Map();   // résident -> identifiant du porteur (un seul par résident)
+  const porteursDe = new Map();   // résident -> identifiants de SES porteurs (26/11 : jusqu'à PLAFOND_PORTEURS par résident)
   rows.forEach((j) => {
     idsOf(j.porteur).forEach((id) => parPorteur.set(id, (parPorteur.get(id) || 0) + 1));
-    idsOf(j.resident).forEach((id) => { parResident.set(id, (parResident.get(id) || 0) + 1); if (!porteurDe.has(id)) porteurDe.set(id, idsOf(j.porteur)[0] || ''); });
+    const pid = idsOf(j.porteur)[0] || '';
+    idsOf(j.resident).forEach((id) => {
+      parResident.set(id, (parResident.get(id) || 0) + 1);
+      const l = porteursDe.get(id) || [];
+      if (pid && !l.includes(pid)) l.push(pid);
+      porteursDe.set(id, l);
+    });
   });
-  return { parPorteur, parResident, porteurDe };
+  return { parPorteur, parResident, porteursDe };
 }
 
 /** Résidents ACTIFS d'un organisme : total, jumelés (au moins un jumelage en cours) et non jumelés (disponibles). */
@@ -389,14 +396,15 @@ async function lignesResidents() {
       infosimportantes: String(r.infosimportantes || '').slice(0, 300),
       interets: String(r.interets || '').slice(0, 300),
       ...dates(r),
-      jumelage: jumeles ? (nomMembre.get(j.porteurDe.get(r._id)) || 'Jumelé') : '',   // nom du porteur (dernière colonne)
+      // 26/11 : noms de TOUS les porteurs du résident (jusqu'à PLAFOND_PORTEURS), ordre alphabétique (dernière colonne)
+      jumelage: jumeles ? ((j.porteursDe.get(r._id) || []).map((id) => nomMembre.get(id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr')).join(', ') || 'Jumelé') : '',
       _jum: jumeles,
-      filtres: [inst, jumeles ? 'Jumelés' : 'Sans porteur'].filter(Boolean),
+      filtres: [inst, jumeles ? 'Jumelés' : 'Sans porteur', !jumeles ? '' : (jumeles < PLAFOND_PORTEURS ? 'À compléter' : 'Complets')].filter(Boolean),
     };
   });
   return {
     lignes,
-    options: ['Sans porteur', 'Jumelés', ...Array.from(institutions).sort((a, b) => a.localeCompare(b, 'fr'))],
+    options: ['Sans porteur', 'À compléter', 'Complets', 'Jumelés', ...Array.from(institutions).sort((a, b) => a.localeCompare(b, 'fr'))],
   };
 }
 
@@ -1288,7 +1296,8 @@ export const adminEnregistrerOrganisme = webMethod(Permissions.SiteMember, async
 //   organisme : résidents d'un organisme (depuis /adminorganisme), aucun porteur choisi d'avance
 //   resident  : un seul résident (depuis l'onglet Résidents de /admin), porteur à choisir
 //   porteur   : un seul porteur (depuis /adminprofil), tous les résidents non jumelés du site
-// Règles (Bruno, 02/10) : UN SEUL porteur par résident ; « Jumeler » crée un jumelage `actif` ; « Annuler » met `annule`
+// Règles (Bruno, 02/10, revues le 26/11) : jusqu'à PLAFOND_PORTEURS porteurs par résident (un porteur au plus une fois par résident) ;
+// une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint ; « Jumeler » crée un jumelage `actif` ; « Annuler » met `annule`
 // (ligne gardée, ne compte ni dans les places ni dans « jumelé ») ; places d'un porteur = nbResidentsMax - jumelages
 // `propose`/`actif`. Toute la décision (qui peut être jumelé, quelles actions) est calculée ICI, jamais crue du navigateur.
 // `infosimportantes` est visible de l'équipe admin, jamais envoyé à un porteur.
@@ -1312,12 +1321,12 @@ async function donneesJumelage(mode, cibleId, porteurDemande) {
   const org = new Map(orgs.map((o) => [o._id, o]));
   const nomsMembres = new Map(membres.map((m) => [m._id, nomAffiche(m)]));   // porteurs complets ou qui n'écrivent plus inclus
   const encours = new Map();                       // porteur -> nombre de jumelages en cours
-  const parResident = new Map();                   // résident -> { jumelageId, porteurId }
+  const parResident = new Map();                   // résident -> [{ jumelageId, porteurId }] (26/11 : jusqu'à PLAFOND_PORTEURS)
   jums.forEach((j) => {
     const pid = idsOf(j.porteur)[0];
     const rid = idsOf(j.resident)[0];
     if (pid) encours.set(pid, (encours.get(pid) || 0) + 1);
-    if (rid && !parResident.has(rid)) parResident.set(rid, { jumelageId: j._id, porteurId: pid });
+    if (rid) { const l = parResident.get(rid) || []; l.push({ jumelageId: j._id, porteurId: pid || '' }); parResident.set(rid, l); }
   });
 
   // Porteurs = membres qui écrivent des cartes et ont indiqué combien
@@ -1356,7 +1365,7 @@ async function donneesJumelage(mode, cibleId, porteurDemande) {
   // Liste déroulante : porteurs avec des places libres + ceux déjà jumelés à un résident du périmètre + celui choisi
   const dansPortee = new Set(portee.map((r) => r._id));
   const jumelesIci = new Set();
-  parResident.forEach((v, rid) => { if (dansPortee.has(rid) && v.porteurId) jumelesIci.add(v.porteurId); });
+  parResident.forEach((l, rid) => { if (dansPortee.has(rid)) l.forEach((v) => { if (v.porteurId) jumelesIci.add(v.porteurId); }); });
   const proposes = porteurFixe
     ? [porteurFixe]
     : Array.from(porteurs.values()).filter((p) => p.libres > 0 || jumelesIci.has(p.id) || p.id === porteurDemande);
@@ -1364,49 +1373,54 @@ async function donneesJumelage(mode, cibleId, porteurDemande) {
   const choisi = porteurFixe || (porteurDemande && proposes.find((p) => p.id === porteurDemande)) || null;
 
   const locPorteur = choisi ? sansAccents(choisi.localite) : '';
+  // Nom du porteur + (x/y) : x = jumelages en cours, y = nombre de cartes qu'il veut écrire (04/10) ; sans (x/y) s'il n'est plus porteur
+  const nomPorteur = (pid) => { const p = porteurs.get(pid); return p ? p.nom + ' (' + p.encours + '/' + p.max + ')' : (nomsMembres.get(pid) || '…'); };
   const lignes = [];
   portee.forEach((r) => {
-    const j = parResident.get(r._id);
-    const avecChoisi = !!(j && choisi && j.porteurId === choisi.id);
-    // Mode porteur : non jumelés + jumelés à CE porteur (pour annuler). Modes organisme et resident : TOUS les résidents du
-    // périmètre, jumelés ou non (un jumelé à un autre porteur n'a ni bouton ni action : « Jumelé avec Nom »).
-    if (j && !avecChoisi && mode === 'porteur') return;
+    // 26/11 : un résident peut avoir jusqu'à PLAFOND_PORTEURS porteurs. Il donne :
+    //   - une ligne par jumelage en cours (« Annuler » ce jumelage précis, « Mail au porteur » de CE porteur) ; mode porteur : les siens seulement
+    //   - une ligne « à jumeler » tant qu'il a moins de PLAFOND_PORTEURS porteurs, sauf si le porteur choisi est déjà l'un d'eux (pas de doublon)
+    const js = (parResident.get(r._id) || []).slice()
+      .sort((a, b) => String(nomsMembres.get(a.porteurId) || '').localeCompare(String(nomsMembres.get(b.porteurId) || ''), 'fr'));
+    const n = js.length;
     const o = org.get(idsOf(r.organisation_id)[0]);
     const localiteOrg = (o && o.localite) || '';
     const adresse = (o && o.adresse) || localiteOrg;   // 12/10 : l'adresse de l'organisme, à défaut sa localité (organismes anciens)
-    // Deux actions seulement (Bruno, 02/10) : « Annuler » pour un résident jumelé (quel que soit le porteur), « Jumeler » pour un
-    // résident actif sans porteur quand un porteur avec des places libres est choisi. Changer de porteur = Annuler, puis Jumeler.
-    let action = '';
-    if (j) action = 'annuler';
-    else if (r.actif !== false) action = 'jumeler';   // le choix du porteur et les places sont contrôlés au clic (messages explicites)
-    const autre = j && !avecChoisi && j.porteurId ? porteurs.get(j.porteurId) : null;
-    // E-mail au porteur depuis la LIGNE (04/10) : proposé seulement si le porteur de ce jumelage a rempli son quota
-    const pj = j ? porteurs.get(j.porteurId) : null;
-    const emailPossible = !!(pj && pj.max >= 1 && pj.encours >= pj.max);
-    lignes.push({
+    const base = {
       id: r._id,
       nom: nomResident(r),
       institution: (o && o.nom) || '',
+      orgId: (o && o._id) || '',   // interne (jumelage en lot), retiré par publier()
       adresse: String(adresse).slice(0, 200),
       chambre: r.numero_chambre || '',
       infosimportantes: String(r.infosimportantes || '').slice(0, 300),
       interets: String(r.interets || '').slice(0, 300),
-      // Nom du porteur + (x/y) : x = jumelages en cours, y = nombre de cartes qu'il veut écrire (04/10) ; sans (x/y) s'il n'est plus porteur
-      porteur: j ? 'Jumelé avec ' + (avecChoisi ? choisi.nom + ' (' + choisi.encours + '/' + choisi.max + ')'
-        : (autre ? autre.nom + ' (' + autre.encours + '/' + autre.max + ')' : (nomsMembres.get(j.porteurId) || '…'))) : '',
-      action,
-      emailPossible,
-      jumelageId: j ? j.jumelageId : '',
+      nbPorteurs: n,
       // 12/10 : « proche » = la localité de l'organisme est celle du porteur, OU l'adresse de l'organisme contient la localité du porteur (mots entiers)
       proche: !!(locPorteur && (sansAccents(localiteOrg) === locPorteur || contientMots(adresse, locPorteur))),
+    };
+    js.forEach((j) => {
+      if (mode === 'porteur' && (!choisi || j.porteurId !== choisi.id)) return;
+      // E-mail au porteur depuis la LIGNE (04/10) : proposé seulement si le porteur de ce jumelage a rempli son quota
+      const pj = porteurs.get(j.porteurId);
+      lignes.push({ ...base, type: 'jumelage', porteur: 'Jumelé avec ' + nomPorteur(j.porteurId), action: 'annuler',
+        emailPossible: !!(pj && pj.max >= 1 && pj.encours >= pj.max), jumelage: j.jumelageId });
     });
+    const dejaAvecChoisi = !!(choisi && js.some((j) => j.porteurId === choisi.id));
+    if (r.actif !== false && n < PLAFOND_PORTEURS && !dejaAvecChoisi) {
+      // le choix du porteur et ses places sont contrôlés au clic (messages explicites)
+      lignes.push({ ...base, type: 'a-jumeler', action: 'jumeler', emailPossible: false, jumelage: '',
+        porteur: n ? 'À compléter (' + n + '/' + PLAFOND_PORTEURS + ') : ' + js.map((j) => nomsMembres.get(j.porteurId) || '…').join(', ') : 'Sans porteur' });
+    }
   });
-  // Mode porteur : résidents de SA localité d'abord ; sinon ordre alphabétique
-  lignes.sort((a, b) => (b.proche - a.proche) || a.nom.localeCompare(b.nom, 'fr'));
+  // Résidents de la localité du porteur choisi d'abord, puis ordre alphabétique ; pour un même résident : ses jumelages, puis la ligne « à jumeler »
+  lignes.sort((a, b) => (b.proche - a.proche) || a.nom.localeCompare(b.nom, 'fr') || a.id.localeCompare(b.id)
+    || (a.type === b.type ? 0 : (a.type === 'jumelage' ? -1 : 1)) || a.porteur.localeCompare(b.porteur, 'fr'));
 
   return {
     mode,
     titre,
+    plafond: PLAFOND_PORTEURS,
     selection: choisi ? { id: choisi.id, nom: choisi.nom, localite: choisi.localite, max: choisi.max, encours: choisi.encours, libres: choisi.libres } : null,
     porteurFixe: !!porteurFixe,
     porteurs: proposes.map((p) => ({
@@ -1431,9 +1445,12 @@ export const adminJumelageDonnees = webMethod(Permissions.SiteMember, async (par
   return publier(d, t._id, t.expire);
 });
 
-/** Réponse envoyée à la page : état complet, sans les champs internes (identifiant du jumelage, proximité). */
+/**
+ * Réponse envoyée à la page : état complet, sans les champs internes (proximité, organisme). 26/11 : l'identifiant du jumelage d'une ligne
+ * (`jumelage`) est envoyé, comme celui du résident (`id`) : il désigne le jumelage à annuler ; jamais dans l'URL, et recontrôlé au clic.
+ */
 const publier = (d, ticket, expire) => ({
-  ok: true, version: VERSION, ticket, expire, ...d, lignes: d.lignes.map(({ jumelageId, proche, ...l }) => l),
+  ok: true, version: VERSION, ticket, expire, ...d, lignes: d.lignes.map(({ proche, orgId, ...l }) => l),
 });
 
 /** Vérifie le ticket et recalcule l'état : l'action demandée doit être celle que le serveur proposerait lui-même. */
@@ -1445,8 +1462,13 @@ async function actionJumelage(admin, p, attendue) {
   const residentId = clean(p.resident, 60);
   const d = await donneesJumelage(mode, id, porteurId);
   if (!d) return { ko: { ok: false, reason: 'introuvable' } };
-  const ligne = d.lignes.find((l) => l.id === residentId);
-  if (!ligne || ligne.action !== attendue) return { ko: { ok: false, reason: 'non-autorise' } };   // hors périmètre, déjà jumelé, inactif...
+  // 26/11 : un résident peut avoir plusieurs lignes ; « Annuler » vise le jumelage envoyé (`jumelage`), ou le seul jumelage du résident
+  const jumelageId = clean(p.jumelage, 60);
+  const candidates = d.lignes.filter((l) => l.id === residentId && l.action === attendue);
+  const ligne = attendue === 'annuler'
+    ? (jumelageId ? candidates.find((l) => l.jumelage === jumelageId) : (candidates.length === 1 ? candidates[0] : null))
+    : candidates[0];
+  if (!ligne) return { ko: { ok: false, reason: 'non-autorise' } };   // hors périmètre, déjà jumelé à ce porteur, plafond atteint, inactif...
   if (attendue === 'jumeler') {
     if (!d.selection || d.selection.id !== porteurId) return { ko: { ok: false, reason: 'pas-de-porteur' } };
     if (d.selection.libres < 1) return { ko: { ok: false, reason: 'complet' } };
@@ -1481,8 +1503,8 @@ export const adminAnnulerJumelage = webMethod(Permissions.SiteMember, async (p =
   const r = await actionJumelage(admin, p, 'annuler');
   if (r.ko) return r.ko;
   let j = null;
-  try { j = await wixData.get('Jumelages', r.ligne.jumelageId, { suppressAuth: true }); } catch (e) { j = null; }
-  if (!j) { console.warn('[LPC][Admin] annuler : jumelage introuvable', r.ligne.jumelageId); return { ok: false, reason: 'introuvable' }; }
+  try { j = await wixData.get('Jumelages', r.ligne.jumelage, { suppressAuth: true }); } catch (e) { j = null; }
+  if (!j) { console.warn('[LPC][Admin] annuler : jumelage introuvable', r.ligne.jumelage); return { ok: false, reason: 'introuvable' }; }
   try {
     await wixData.update('Jumelages', { ...j, statut: 'annule', dateFin: new Date() }, { suppressAuth: true });
   } catch (e) {
@@ -1494,6 +1516,67 @@ export const adminAnnulerJumelage = webMethod(Permissions.SiteMember, async (p =
     donneesJumelage(r.mode, r.cibleId, r.porteurId),
   ]);
   return { ok: true, version: VERSION, donnees: fresh ? publier(fresh, r.ticketId, r.expire) : null };
+});
+
+// ─── jumelage EN LOT (26/11) ─────────────────────────────────────────────
+// Le porteur choisi reçoit en un clic autant de résidents que de places libres. Périmètre : les lignes « à jumeler » du ticket ; si la page
+// envoie `residents` (identifiants des lignes visibles après son filtre), seulement celles-là. Priorité (recalculée ici, rien n'est cru de
+// la page) : les résidents qui ont le MOINS de porteurs d'abord (chaque résident doit recevoir au moins une carte) ; à égalité, l'institution
+// proche du porteur, puis celle qui a le plus de résidents à ce niveau (les résidents d'un porteur restent groupés), puis l'ordre alphabétique.
+function choisirLot(candidats, places) {
+  const groupes = new Map();   // organisme -> { nom, proche, parNiveau: Map(nombre de porteurs -> nombre de résidents) }
+  candidats.forEach((l) => {
+    const k = l.orgId || l.institution || '?';
+    const g = groupes.get(k) || { nom: l.institution || '', proche: false, parNiveau: new Map() };
+    if (l.proche) g.proche = true;
+    g.parNiveau.set(l.nbPorteurs, (g.parNiveau.get(l.nbPorteurs) || 0) + 1);
+    groupes.set(k, g);
+  });
+  const cle = (l) => l.orgId || l.institution || '?';
+  return candidats.slice().sort((a, b) => {
+    if (a.nbPorteurs !== b.nbPorteurs) return a.nbPorteurs - b.nbPorteurs;
+    const ga = groupes.get(cle(a));
+    const gb = groupes.get(cle(b));
+    if (ga !== gb) {
+      return (gb.proche - ga.proche) || ((gb.parNiveau.get(b.nbPorteurs) || 0) - (ga.parNiveau.get(a.nbPorteurs) || 0))
+        || ga.nom.localeCompare(gb.nom, 'fr') || cle(a).localeCompare(cle(b));
+    }
+    return a.nom.localeCompare(b.nom, 'fr');
+  }).slice(0, Math.max(0, places));
+}
+
+export const adminJumelerLot = webMethod(Permissions.SiteMember, async (p = {}) => {
+  let admin;
+  try { admin = await exigerAdmin('jumeler-lot'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
+  const t = p.tous === true ? { _id: '', expire: '', cibleId: 'tous:' } : await ticketDe(admin, p.ticket, 'residents');
+  if (!t || (p.tous !== true && t.entite !== 'residents')) return { ok: false, reason: 'ticket-invalide' };
+  const { mode, id } = parseCible(t.cibleId);
+  const porteurId = clean(p.porteur, 60);
+  const d = await donneesJumelage(mode, id, porteurId);
+  if (!d) return { ok: false, reason: 'introuvable' };
+  if (!d.selection || d.selection.id !== porteurId) return { ok: false, reason: 'pas-de-porteur' };
+  if (d.selection.libres < 1) return { ok: false, reason: 'complet' };
+  const demandes = Array.isArray(p.residents) ? new Set(p.residents.slice(0, LIMITE).map((x) => clean(x, 60)).filter(Boolean)) : null;
+  const choix = choisirLot(d.lignes.filter((l) => l.action === 'jumeler' && (!demandes || demandes.has(l.id))), d.selection.libres);
+  if (!choix.length) return { ok: false, reason: 'aucun-resident' };
+  const maintenant = new Date();
+  let nb = choix.length;
+  try {
+    const res = await wixData.bulkInsert('Jumelages', choix.map((l) => ({
+      title: `${l.nom} ↔ ${d.selection.nom}`, porteur: porteurId, resident: l.id, statut: 'actif', dateDebut: maintenant, campagne: CAMPAGNE,
+    })), { suppressAuth: true });
+    if (res && typeof res.inserted === 'number') nb = res.inserted;
+    if (res && res.errors && res.errors.length) console.warn('[LPC][Admin] jumelage en lot : ' + res.errors.length + ' écriture(s) refusée(s)');
+  } catch (e) {
+    console.warn('[LPC][Admin] jumelage en lot : écriture KO', e && (e.message || e));
+    return { ok: false, reason: 'ecriture' };
+  }
+  const [, fresh] = await Promise.all([
+    journaliser(admin, 'jumeler-lot', porteurId, nb + ' jumelage(s) · statut actif · campagne ' + CAMPAGNE + ' · mode ' + mode
+      + ' · résidents ' + choix.slice(0, 40).map((l) => l.id).join(',')),
+    donneesJumelage(mode, id, porteurId),
+  ]);
+  return { ok: true, version: VERSION, nb, donnees: fresh ? publier(fresh, t._id || '', t.expire || '') : null };
 });
 
 // ─── e-mail de jumelage envoyé au porteur (03/10) ────────────────────────
@@ -1522,12 +1605,21 @@ export const adminEmailPorteur = webMethod(Permissions.SiteMember, async (params
   try { admin = await exigerAdmin('email-porteur'); } catch (e) { if (estRefus(e)) return REFUSE; throw e; }
   let porteurId = clean(params.porteur, 60);
   const residentId = clean(params.resident, 60);
-  if (residentId) {   // depuis une ligne de /adminjumelages (04/10) : le porteur est celui du jumelage en cours du résident
-    try {
-      const j = (await wixData.query('Jumelages').eq('resident', residentId).hasSome('statut', ['propose', 'actif']).limit(1).find({ suppressAuth: true })).items[0];
-      porteurId = j ? (idsOf(j.porteur)[0] || '') : '';
-    } catch (e) { porteurId = ''; }
+  const jumelageId = clean(params.jumelage, 60);
+  if (jumelageId) {   // 26/11 : depuis une ligne de /adminjumelages, le porteur est celui du jumelage EN COURS de cette ligne
+    let j = null;
+    try { j = await wixData.get('Jumelages', jumelageId, { suppressAuth: true }); } catch (e) { j = null; }
+    porteurId = j && ['propose', 'actif'].includes(j.statut) ? (idsOf(j.porteur)[0] || '') : '';
     if (!porteurId) return { ok: false, reason: 'pas-de-jumelage' };
+  } else if (residentId) {   // ancienne voie (04/10) : seulement si le résident n'a qu'un porteur
+    let pids = [];
+    try {
+      const js = (await wixData.query('Jumelages').eq('resident', residentId).hasSome('statut', ['propose', 'actif']).limit(PLAFOND_PORTEURS + 5).find({ suppressAuth: true })).items;
+      pids = [...new Set(js.map((j) => idsOf(j.porteur)[0]).filter(Boolean))];
+    } catch (e) { pids = []; }
+    if (!pids.length) return { ok: false, reason: 'pas-de-jumelage' };
+    if (pids.length > 1) return { ok: false, reason: 'plusieurs-porteurs' };
+    porteurId = pids[0];
   }
   return composerEmailPorteur(admin, porteurId);
 });
@@ -1822,7 +1914,7 @@ export const adminResidentsCourants = webMethod(Permissions.SiteMember, async ()
   await journaliser(admin, 'lire-fiche:residents', c.org._id, '');
   const actifs = rs.filter((r) => r.actif !== false).sort((a, b) => String(a.prenom || '').localeCompare(String(b.prenom || ''), 'fr'));
   // Nom COMPLET du porteur de chaque résident jumelé (06/10 : l'équipe admin voit « Prénom Nom », l'institution seulement « Prénom I. »)
-  const porteurIds = [...new Set(actifs.map((r) => j.porteurDe.get(r._id)).filter(Boolean))];
+  const porteurIds = [...new Set(actifs.flatMap((r) => j.porteursDe.get(r._id) || []))];
   const noms = new Map();
   if (porteurIds.length) {
     try {
@@ -1847,7 +1939,9 @@ export const adminResidentsCourants = webMethod(Permissions.SiteMember, async ()
       infos: r.infosimportantes || '',
       actif: true,
       jumele: (j.parResident.get(r._id) || 0) > 0,
-      porteur: noms.get(j.porteurDe.get(r._id)) || ((j.parResident.get(r._id) || 0) > 0 ? 'Un porteur' : ''),
+      // 26/11 : noms de tous les porteurs du résident, séparés par une virgule (« Jumelé à Anne Dupont, Luc Martin »)
+      porteur: (j.porteursDe.get(r._id) || []).map((id) => noms.get(id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr')).join(', ')
+        || ((j.parResident.get(r._id) || 0) > 0 ? 'Un porteur' : ''),
     })),
   };
 });
@@ -1988,10 +2082,11 @@ export const adminOuvrirJumelageDuResident = webMethod(Permissions.SiteMember, a
   let r = null;
   try { r = await wixData.get('Residents', rid, { suppressAuth: true }); } catch (e) { r = null; }
   if (!r || r.actif === false) return { ok: false, reason: 'introuvable' };
-  let porteurId = '';
+  let porteurId = '';   // 26/11 : la liste d'un porteur seulement si le résident n'a qu'UN porteur ; sinon la liste du résident (tous ses porteurs)
   try {
-    const j = (await wixData.query('Jumelages').eq('resident', rid).hasSome('statut', ['propose', 'actif']).limit(1).find({ suppressAuth: true })).items[0];
-    porteurId = j ? (idsOf(j.porteur)[0] || '') : '';
+    const js = (await wixData.query('Jumelages').eq('resident', rid).hasSome('statut', ['propose', 'actif']).limit(PLAFOND_PORTEURS + 5).find({ suppressAuth: true })).items;
+    const pids = [...new Set(js.map((j) => idsOf(j.porteur)[0]).filter(Boolean))];
+    porteurId = pids.length === 1 ? pids[0] : '';
   } catch (e) { porteurId = ''; }
   let cible = 'resident:' + rid;
   if (porteurId) {

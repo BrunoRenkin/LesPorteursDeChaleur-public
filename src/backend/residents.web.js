@@ -24,7 +24,7 @@ import { currentMember } from 'wix-members-backend';
  *     `accord: true` dès qu'un résident de l'organisation le porte (case pré-cochée, 26/09)
  */
 
-const VERSION = '2026-10-24-a';
+const VERSION = '2026-11-26-a';   // 26/11 (a) : plusieurs porteurs par résident : « Attribué à Anne D., Luc M. » ; 24/10 (a)
 const COL_MEMBRES = 'Membres';
 const COL_ORGS = 'Organisations';
 const COL_RESIDENTS = 'Residents';
@@ -89,15 +89,20 @@ async function residentsDe(orgId) {
 }
 
 /**
- * Jumelages en cours (proposés ou actifs) des résidents donnés : Map résident -> identifiant du porteur. Sert à interdire la
- * suppression d'un résident jumelé et à afficher « Prénom I. » du porteur à l'institution (06/10, demande de Bruno).
+ * Jumelages en cours (proposés ou actifs) des résidents donnés : Map résident -> identifiants de SES porteurs (26/11 : un résident peut en
+ * avoir plusieurs). Sert à interdire la suppression d'un résident jumelé et à afficher « Prénom I. » des porteurs à l'institution (06/10).
  */
 async function jumelagesDe(residentIds) {
   const rows = (await wixData.query('Jumelages').hasSome('statut', ['propose', 'actif']).limit(1000).find({ suppressAuth: true })).items;
   const par = new Map();
   rows.forEach((j) => {
-    const pid = idsOf(j.porteur)[0];
-    idsOf(j.resident).forEach((rid) => { if (residentIds.has(rid) && !par.has(rid)) par.set(rid, pid || ''); });
+    const pid = idsOf(j.porteur)[0] || '';
+    idsOf(j.resident).forEach((rid) => {
+      if (!residentIds.has(rid)) return;
+      const l = par.get(rid) || [];
+      if (pid && !l.includes(pid)) l.push(pid);
+      par.set(rid, l);
+    });
   });
   return par;
 }
@@ -135,14 +140,16 @@ export const getMesResidents = webMethod(Permissions.SiteMember, async () => {
   const tous = await residentsDe(ctx.org._id);
   const residents = tous.filter((r) => r.actif !== false);
   const jum = await jumelagesDe(new Set(residents.map((r) => r._id)));
-  const noms = await nomsDesPorteurs(jum.values());
+  const noms = await nomsDesPorteurs([...jum.values()].flat());
   console.log('[LPC][Residents] lecture', ctx.org._id, residents.length, 'résident(s)');
   return {
     ok: true,
     version: VERSION,
     organisation: { nom: ctx.org.nom || '' },
     accord: tous.some((r) => r.consentement_rgpd === true),
-    residents: residents.map((r) => versNavigateur(r, jum.has(r._id), noms.get(jum.get(r._id)) || (jum.has(r._id) ? 'Un porteur' : ''))),
+    // 26/11 : « Anne D., Luc M. » quand le résident a plusieurs porteurs (la page écrit « Attribué à … »)
+    residents: residents.map((r) => versNavigateur(r, jum.has(r._id),
+      (jum.get(r._id) || []).map((id) => noms.get(id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr')).join(', ') || (jum.has(r._id) ? 'Un porteur' : ''))),
   };
 });
 
