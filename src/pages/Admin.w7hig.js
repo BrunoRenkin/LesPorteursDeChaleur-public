@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-11-26-c';   // 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-11-30-a';   // 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -262,7 +262,11 @@ function remplirItem($item, d) {
     c.text = 'Mail au porteur';
     retirer();
     try { if (classes && classes.add) { classes.add('lpc-bouton'); classes.add('lpc-bouton-plein'); } } catch (e) { /* ignoré */ }
-    c.onClick(() => { if (onglet === 'membres' && d.emailPossible === true && d.lienPret !== true) envoyerEmailPorteur(c, d); });
+    c.onClick(() => {
+      if (onglet !== 'membres' || d.emailPossible !== true) return;
+      if (d.lienPret !== true) envoyerEmailPorteur(c, d);
+      else if (d.corpsACopier) copierTexte(d.corpsACopier);   // 30/11 : message long, copie retentée au clic sur « Ouvrir le brouillon »
+    });
     c.show();
   });
   safe('Relance (motif et lien « Relancer » en #c2, onglet Membres)', () => {
@@ -526,7 +530,18 @@ async function valider(ligne) {
 
 /** « Envoyer le lien » (compte Wix à e-mail non vérifié) : Wix envoie à la personne l'e-mail de définition du mot de passe, qui vérifie l'e-mail. */
 const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // même compte que /adminjumelages (décision du 04/10 : envoi depuis Gmail)
-const LONGUEUR_MAX_URL = 6000;
+// 30/11 : Gmail répond « 400 Bad Request » à un lien trop long (mesuré le 30/11 : 8.000 caractères acceptés, 8.510 refusés ; 10 résidents = 8.510).
+// Au-delà de ce seuil, le brouillon s'ouvre SANS le corps (une ligne d'instruction à la place) et le texte est copié dans le presse-papiers.
+const LONGUEUR_MAX_URL = 7000;
+const CORPS_A_COLLER = '[Le texte de ce message a été copié depuis le site : remplacez cette ligne par le texte (Ctrl+V).]';
+/** Copie dans le presse-papiers ; renvoie true si Wix l'a acceptée. */
+async function copierTexte(texte) {
+  try {
+    if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') { await wixWindowFrontend.copyToClipboard(texte); return true; }
+    console.warn('[LPC][Admin] copyToClipboard indisponible');
+  } catch (e) { console.warn('[LPC][Admin] copie dans le presse-papiers KO :', e && e.message); }
+  return false;
+}
 // 13/10 (demande de Bruno) : Gmail dans un NOUVEL onglet. `wixLocation.to` n'a pas de cible et le navigateur bloque une ouverture lancée après un appel
 // serveur : on écrit donc un vrai lien <a target="_blank"> dans le HTML de #c9 (voie qui fonctionne pour les mailto, 30/09) ; un second clic l'ouvre.
 // Mettre false pour revenir à l'ouverture dans le même onglet (⚠️ `target` dans .html non vérifié : Wix peut le retirer).
@@ -549,17 +564,21 @@ async function envoyerEmailPorteur(cellule, ligne) {
       }[res.reason] || 'Impossible de préparer l’e-mail.', COULEUR_ERREUR);
       return;
     }
-    const url = 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
-      + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=' + encodeURIComponent(res.corps);
+    const debutUrl = 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
+      + 'view=cm&fs=1&to=' + encodeURIComponent(res.a) + '&su=' + encodeURIComponent(res.objet) + '&body=';
+    let url = debutUrl + encodeURIComponent(res.corps);
     let note = '';
     if (res.sansAccord > 0) note += res.sansAccord + ' résident' + (res.sansAccord > 1 ? 's' : '') + ' sans accord RGPD enregistré : à vérifier avant d’envoyer. ';
-    if (url.length > LONGUEUR_MAX_URL) {
-      try {
-        if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') {
-          await wixWindowFrontend.copyToClipboard(res.corps);
-          note += 'Le texte du message a aussi été copié dans le presse-papiers. ';
-        }
-      } catch (e) { console.warn('[LPC][Admin] copie dans le presse-papiers KO :', e && e.message); }
+    ligne.corpsACopier = '';
+    if (url.length > LONGUEUR_MAX_URL) {   // 30/11 : lien trop long pour Gmail (400) : brouillon sans le corps, texte copié
+      const longueur = url.length;
+      url = debutUrl + encodeURIComponent(CORPS_A_COLLER);
+      ligne.corpsACopier = res.corps;   // copie retentée au second clic
+      const copie = await copierTexte(res.corps);
+      console.log('[LPC][Admin] e-mail porteur : lien de ' + longueur + ' caractères, corps retiré du lien, copie ' + (copie ? 'OK' : 'KO'));
+      note += copie
+        ? 'Message long : son texte est copié dans le presse-papiers. Dans Gmail, remplacez la ligne entre crochets par le texte (Ctrl+V). '
+        : 'Message long : la copie dans le presse-papiers a échoué ; elle sera retentée quand vous cliquerez sur « Ouvrir le brouillon ». ';
     }
     if (NOUVEL_ONGLET && cellule) {
       try {

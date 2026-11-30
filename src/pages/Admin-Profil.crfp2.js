@@ -1,6 +1,6 @@
 // Code de PAGE « Adminprofil » (/adminprofil) : un administrateur modifie la fiche d'un MEMBRE.
 // Mode « admin » du formulaire générique : la page contient la SECTION GLOBALE de F1 (mêmes ID).
-// version du code : 2026-10-12-a   (12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
+// version du code : 2026-11-30-a   (30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
 //   (anciennement 2026-10-10-c   (10/10 c : création : le détail de l'erreur Wix est écrit en console)
 //   (anciennement 2026-10-10-b   (10/10 b : le lien vers /adminjumelages n'est plus sur le titre #AdmintitreJumelages mais sur #LienJumelages (visible seulement si le porteur peut jumeler))
 //   (anciennement 2026-10-10-a   (10/10 a : mode création : photo (ajout, vignette, retrait, consentement image) comme en modification, envoyée à la création ; capacités rouvertes explicitement ; tableau des jumelages : colonnes Nom / Centres d'intérêt / Établissement, police et graisse harmonisées (classe lpc-table-jumelage))
@@ -89,7 +89,19 @@ const IDS_BTN_ORGANISATION = ['#btnorganisation', '#btnOrganisation'];   // rés
 const IDS_BTN_EMAIL = ['#buttonSendToPorteur'];
 const IDS_BTN_LIEN_MDP = ['#buttonLienMdp', '#buttonLienMotDePasse'];   // facultatif (08/10) : « Envoyer le lien de mot de passe », visible si l'e-mail du compte n'est pas vérifié   // masqué par défaut ; affiché quand le porteur a tous ses jumelages
 const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // ⚠️ compte Gmail d'envoi à CONFIRMER par Bruno (vide = compte Google par défaut du navigateur)
-const LONGUEUR_MAX_URL = 6000;   // au-delà, le texte est aussi copié dans le presse-papiers (⚠️ limite réelle de Gmail non vérifiée)
+// 30/11 : Gmail répond « 400 Bad Request » à un lien trop long (mesuré le 30/11 : 8.000 caractères acceptés, 8.510 refusés ; 10 résidents = 8.510).
+// Au-delà de ce seuil, le brouillon s'ouvre SANS le corps (une ligne d'instruction à la place) et le texte est copié dans le presse-papiers.
+const LONGUEUR_MAX_URL = 7000;
+const CORPS_A_COLLER = '[Le texte de ce message a été copié depuis le site : remplacez cette ligne par le texte (Ctrl+V).]';
+let corpsACopier = '';   // texte du dernier brouillon long, recopié au second clic
+/** Copie dans le presse-papiers ; renvoie true si Wix l'a acceptée. */
+async function copierTexte(texte) {
+  try {
+    if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') { await wixWindowFrontend.copyToClipboard(texte); return true; }
+    console.warn('[LPC][AdminProfil] copyToClipboard indisponible');
+  } catch (e) { console.warn('[LPC][AdminProfil] copie dans le presse-papiers KO :', e && e.message); }
+  return false;
+}
 /** Fenêtre de rédaction Gmail pré-remplie (Bruno, 04/10 : l'envoi se fait depuis Gmail, plus de mailto). Rien n'est envoyé : l'admin relit puis envoie. */
 function urlGmail(res) {
   return 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
@@ -136,7 +148,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][AdminProfil] version du code : 2026-11-01-a', CREATION ? '(mode création)' : '');
+  console.log('[LPC][AdminProfil] version du code : 2026-11-30-a', CREATION ? '(mode création)' : '');
   try { cablerJumelages(); } catch (e) { console.error('[LPC][nav] jumelage KO:', e); }
   safe('inventaire', () => inventaire('AdminProfil'));
   safe('masquage erreur', hideErr);
@@ -694,7 +706,10 @@ function boutonEmail() {
   if (!b) { console.warn('[LPC][AdminProfil] #buttonSendToPorteur introuvable'); return; }
   if (d.emailPorteurPossible !== true) { cacher(b); return; }
   montrer(b);
-  if (typeof b.onClick === 'function') b.onClick(() => { if (!lienPret) envoyerEmailPorteur(b); });
+  if (typeof b.onClick === 'function') b.onClick(() => {
+    if (!lienPret) envoyerEmailPorteur(b);
+    else if (corpsACopier) copierTexte(corpsACopier);   // 30/11 : message long, copie retentée au clic sur « Ouvrir le brouillon »
+  });
 }
 async function envoyerEmailPorteur(bouton) {
   if (emailEnCours) return;
@@ -714,16 +729,19 @@ async function envoyerEmailPorteur(bouton) {
       }[res.reason] || "Impossible de préparer l'e-mail.");
       return;
     }
-    const url = urlGmail(res);
+    let url = urlGmail(res);
     let note = '';
     if (res.sansAccord > 0) note += res.sansAccord + ' résident' + (res.sansAccord > 1 ? 's' : '') + " sans accord RGPD enregistré : à vérifier avant d'envoyer. ";
-    if (url.length > LONGUEUR_MAX_URL) {   // lien long : le texte est aussi copié (⚠️ copyToClipboard non vérifié sur Wix)
-      try {
-        if (typeof wixWindowFrontend.copyToClipboard === 'function') {
-          await wixWindowFrontend.copyToClipboard(res.corps);
-          note += 'Le texte du message a aussi été copié dans le presse-papiers. ';
-        }
-      } catch (e) { console.warn('[LPC][AdminProfil] copie dans le presse-papiers KO :', e && e.message); }
+    corpsACopier = '';
+    if (url.length > LONGUEUR_MAX_URL) {   // 30/11 : lien trop long pour Gmail (400) : brouillon sans le corps, texte copié (⚠️ copyToClipboard non vérifié sur Wix)
+      const longueur = url.length;
+      url = urlGmail({ a: res.a, objet: res.objet, corps: CORPS_A_COLLER });
+      corpsACopier = res.corps;   // copie retentée au second clic
+      const copie = await copierTexte(res.corps);
+      console.log('[LPC][AdminProfil] e-mail porteur : lien de ' + longueur + ' caractères, corps retiré du lien, copie ' + (copie ? 'OK' : 'KO'));
+      note += copie
+        ? 'Message long : son texte est copié dans le presse-papiers. Dans Gmail, remplacez la ligne entre crochets par le texte (Ctrl+V). '
+        : 'Message long : la copie dans le presse-papiers a échoué ; elle sera retentée quand vous cliquerez sur « ' + LIBELLE_LIEN_BROUILLON + ' ». ';
     }
     if (NOUVEL_ONGLET && bouton) {
       try {

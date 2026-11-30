@@ -1,5 +1,5 @@
 // Code de PAGE « Adminjumelage » (/adminjumelages) : jumelage MANUEL porteur <-> résident, par un administrateur.
-// version du code : 2026-11-26-c   (26/11 c : lignes du répéteur RÉUTILISÉES d'un affichage à l'autre (seules les lignes modifiées sont redessinées), clics en rafale ignorés sur « Jumeler par lot », libellé « par lot » ; 26/11 b : « Jumeler en lot » : trace à chaque clic, confirmation aussi dans #errorText, loader #loaderJummelage pendant le traitement ; 26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
+// version du code : 2026-11-30-a   (30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 26/11 c : lignes du répéteur RÉUTILISÉES d'un affichage à l'autre (seules les lignes modifiées sont redessinées), clics en rafale ignorés sur « Jumeler par lot », libellé « par lot » ; 26/11 b : « Jumeler en lot » : trace à chaque clic, confirmation aussi dans #errorText, loader #loaderJummelage pendant le traitement ; 26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
 //   #c8 masqué ; Résident -> lien vers /adminresidents, Institution -> lien vers /adminorganisme)
 //
 // Page « Membres uniquement » : le contrôle réel est dans le backend (backend/admin.web.js -> backend/lpc-acces.js). Aucune
@@ -30,7 +30,7 @@ import wixWindowFrontend from 'wix-window-frontend';
 const TEXTE_LIBRE = ['interets', 'infosimportantes', 'adresse'];   // 07/10 : cellules de texte libre tronquées à l'affichage (2 lignes maximum)
 const LONGUEUR_MAX_CELLULE = 60;
 const coupe = (id, t) => (TEXTE_LIBRE.includes(id) && t.length > LONGUEUR_MAX_CELLULE ? t.slice(0, LONGUEUR_MAX_CELLULE - 1).trimEnd() + '…' : t);
-const VERSION = '2026-11-26-c';   // 26/11 (c) : seules les lignes modifiées sont redessinées (l'_id d'item dépend du contenu de la ligne), confirmation du lot ignorée si elle suit le premier clic de moins de 0,8 s (clics accumulés pendant un rendu), « Jumeler par lot » ; 26/11 (b) : « Jumeler en lot » : trace de chaque clic, confirmation visible dans #errorText, loader #loaderJummelage ; 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
+const VERSION = '2026-11-30-a';   // 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : seules les lignes modifiées sont redessinées (l'_id d'item dépend du contenu de la ligne), confirmation du lot ignorée si elle suit le premier clic de moins de 0,8 s (clics accumulés pendant un rendu), « Jumeler par lot » ; 26/11 (b) : « Jumeler en lot » : trace de chaque clic, confirmation visible dans #errorText, loader #loaderJummelage ; 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
 const NB_CELLULES = 10;
 const COULEUR_ERREUR = '#C0392B';
 const COULEUR_CONFIRMATION = '#C94001';   // 26/11 b : demande de confirmation du jumelage en lot (orange du site)
@@ -52,7 +52,18 @@ const DUREE_CONFIRMATION_LOT_MS = 6000;
 const DELAI_MIN_CONFIRMATION_LOT_MS = 800;   // 26/11 c : un second clic plus rapproché vient d'une rafale (clics accumulés pendant que la page dessinait la liste) : ignoré
 const IDS_LOADER = ['#loaderJummelage', '#loaderJumelage', '#LoaderJummelage', '#LoaderJumelage'];   // 26/11 b : animation affichée pendant le jumelage en lot (créée par Bruno ; ID avec deux « m »)
 const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // ⚠️ compte Gmail d'envoi à CONFIRMER par Bruno (vide = compte Google par défaut du navigateur)
-const LONGUEUR_MAX_URL = 6000;   // au-delà, le texte est aussi copié dans le presse-papiers (⚠️ limite réelle de Gmail non vérifiée)
+// 30/11 : Gmail répond « 400 Bad Request » à un lien trop long (mesuré le 30/11 : 8.000 caractères acceptés, 8.510 refusés ; 10 résidents = 8.510).
+// Au-delà de ce seuil, le brouillon s'ouvre SANS le corps (une ligne d'instruction à la place) et le texte est copié dans le presse-papiers.
+const LONGUEUR_MAX_URL = 7000;
+const CORPS_A_COLLER = '[Le texte de ce message a été copié depuis le site : remplacez cette ligne par le texte (Ctrl+V).]';
+/** Copie dans le presse-papiers ; renvoie true si Wix l'a acceptée. */
+async function copierTexte(texte) {
+  try {
+    if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') { await wixWindowFrontend.copyToClipboard(texte); return true; }
+    console.warn('[LPC][AdminJumelage] copyToClipboard indisponible');
+  } catch (e) { console.warn('[LPC][AdminJumelage] copie dans le presse-papiers KO :', e && e.message); }
+  return false;
+}
 /** Fenêtre de rédaction Gmail pré-remplie (Bruno, 04/10 : l'envoi se fait depuis Gmail, plus de mailto). Rien n'est envoyé : l'admin relit puis envoie. */
 function urlGmail(res) {
   return 'https://mail.google.com/mail/?' + (GMAIL_COMPTE ? 'authuser=' + encodeURIComponent(GMAIL_COMPTE) + '&' : '')
@@ -410,7 +421,11 @@ function remplirItem($item, ligne) {
     if (!mail) return;
     ligne.lienPret = false;   // ligne redessinée : le lien du brouillon n'est plus dans la cellule
     peindreTexteAction(mail, ligne.emailPossible ? LIBELLE_EMAIL : '', 'plein');
-    mail.onClick(() => { if (ligne.emailPossible && !ligne.lienPret) envoyerEmail(mail, ligne); });
+    mail.onClick(() => {
+      if (!ligne.emailPossible) return;
+      if (!ligne.lienPret) envoyerEmail(mail, ligne);
+      else if (ligne.corpsACopier) copierTexte(ligne.corpsACopier);   // 30/11 : message long, copie retentée au clic sur « Ouvrir le brouillon »
+    });
   });
 }
 
@@ -592,19 +607,22 @@ async function envoyerEmail(bouton, ligne) {
       }[res.reason] || 'Impossible de préparer l’e-mail.');
       return;
     }
-    const url = urlGmail(res);
+    let url = urlGmail(res);
     let note = '';
     if (res.sansAccord > 0) note += res.sansAccord + ' résident' + (res.sansAccord > 1 ? 's' : '') + ' sans accord RGPD enregistré : à vérifier avant d’envoyer. ';
-    // Repli : texte du brouillon affiché (si #texteEmail existe) ; copié dans le presse-papiers si possible ou si le lien est long
+    // Repli : texte du brouillon affiché (si #texteEmail existe) ; copié dans le presse-papiers si le lien est long
     const zone = premier(IDS_TEXTE_EMAIL);
     if (zone) { try { zone.text = 'À : ' + res.a + '\nObjet : ' + res.objet + '\n\n' + res.corps; montrer(zone); } catch (e) { /* ignoré */ } }
-    if (url.length > LONGUEUR_MAX_URL) {
-      try {
-        if (wixWindowFrontend && typeof wixWindowFrontend.copyToClipboard === 'function') {
-          await wixWindowFrontend.copyToClipboard(res.corps);
-          note += 'Le texte du message a aussi été copié dans le presse-papiers. ';
-        }
-      } catch (e) { console.warn('[LPC][AdminJumelage] copie dans le presse-papiers KO :', e && e.message); }
+    ligne.corpsACopier = '';
+    if (url.length > LONGUEUR_MAX_URL) {   // 30/11 : lien trop long pour Gmail (400) : brouillon sans le corps, texte copié
+      const longueur = url.length;
+      url = urlGmail({ a: res.a, objet: res.objet, corps: CORPS_A_COLLER });
+      ligne.corpsACopier = res.corps;   // copie retentée au second clic
+      const copie = await copierTexte(res.corps);
+      console.log('[LPC][AdminJumelage] e-mail porteur : lien de ' + longueur + ' caractères, corps retiré du lien, copie ' + (copie ? 'OK' : 'KO'));
+      note += copie
+        ? 'Message long : son texte est copié dans le presse-papiers. Dans Gmail, remplacez la ligne entre crochets par le texte (Ctrl+V). '
+        : 'Message long : la copie dans le presse-papiers a échoué ; elle sera retentée quand vous cliquerez sur « ' + LIBELLE_LIEN_BROUILLON + ' ». ';
     }
     if (NOUVEL_ONGLET && bouton && bouton.html !== undefined) {
       try {
