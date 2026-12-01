@@ -1,6 +1,6 @@
 // Code de PAGE « Adminprofil » (/adminprofil) : un administrateur modifie la fiche d'un MEMBRE.
 // Mode « admin » du formulaire générique : la page contient la SECTION GLOBALE de F1 (mêmes ID).
-// version du code : 2026-11-30-b   (30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
+// version du code : 2026-12-01-a   (01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
 //   (anciennement 2026-10-10-c   (10/10 c : création : le détail de l'erreur Wix est écrit en console)
 //   (anciennement 2026-10-10-b   (10/10 b : le lien vers /adminjumelages n'est plus sur le titre #AdmintitreJumelages mais sur #LienJumelages (visible seulement si le porteur peut jumeler))
 //   (anciennement 2026-10-10-a   (10/10 a : mode création : photo (ajout, vignette, retrait, consentement image) comme en modification, envoyée à la création ; capacités rouvertes explicitement ; tableau des jumelages : colonnes Nom / Centres d'intérêt / Établissement, police et graisse harmonisées (classe lpc-table-jumelage))
@@ -92,7 +92,7 @@ const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // ⚠️ compte Gmail 
 // 30/11 : Gmail répond « 400 Bad Request » à un lien trop long (mesuré le 30/11 : 8.000 caractères acceptés, 8.510 refusés ; 10 résidents = 8.510).
 // Au-delà de ce seuil, le brouillon s'ouvre SANS le corps (une ligne d'instruction à la place) et le texte est copié dans le presse-papiers.
 const LONGUEUR_MAX_URL = 7000;
-const CORPS_A_COLLER = '[Le texte de ce message a été copié depuis le site : remplacez cette ligne par le texte (Ctrl+Maj+V, pour garder les retours à la ligne).]';
+const CORPS_A_COLLER = '[Le texte de ce message a été copié depuis le site : remplacez cette ligne par le texte. 𝗖𝗼𝗹𝗹𝗲𝘇-𝗹𝗲 𝗮𝘃𝗲𝗰 𝗖𝘁𝗿𝗹+𝗠𝗔𝗝+𝗩 (sinon les retours à la ligne sont perdus).]';   // 01/12 : consigne en gras Unicode (le corps d'un lien Gmail est du texte brut : pas d'autre gras possible)
 let corpsACopier = '';   // texte du dernier brouillon long, recopié au second clic
 /** Copie dans le presse-papiers ; renvoie true si Wix l'a acceptée. */
 async function copierTexte(texte) {
@@ -148,7 +148,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][AdminProfil] version du code : 2026-11-30-b', CREATION ? '(mode création)' : '');
+  console.log('[LPC][AdminProfil] version du code : 2026-12-01-a', CREATION ? '(mode création)' : '');
   try { cablerJumelages(); } catch (e) { console.error('[LPC][nav] jumelage KO:', e); }
   safe('inventaire', () => inventaire('AdminProfil'));
   safe('masquage erreur', hideErr);
