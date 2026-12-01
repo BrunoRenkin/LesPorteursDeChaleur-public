@@ -25,7 +25,9 @@ const updateMember = elevate(members.updateMember);   // « Manage Members »
  *   Seul changement : `nbResidentsMax` est désormais MODIFIABLE ici comme dans F1 (voir enregistrerMonProfil).
  */
 
-const VERSION = '2026-10-12-a';
+const VERSION = '2026-12-01-a';   // 01/12 (a) : jumelages du porteur sur /mon-profil : résident = prénom + initiale (première lettre du champ nom)
+/** 01/12 (Bruno) : ce que voit un PORTEUR = prénom + PREMIÈRE lettre du champ nom (63 résidents sur 201 y avaient un nom de famille complet). */
+const initialeResident = (r) => { const s = String((r && r.nom) || '').replace(/[.\s]/g, ''); return s ? s.charAt(0).toUpperCase() + '.' : ''; };
 const SITE_ID = 'REDACTED-WIX-SITE-ID';
 
 const COL_MEMBRES = 'Membres';
@@ -210,7 +212,7 @@ async function jumelagesDuPorteur(porteurId) {
   const orgs = orgIds.length ? (await wixData.query(COL_ORGS).hasSome('_id', orgIds).limit(200).find({ suppressAuth: true })).items : [];
   const orgPar = new Map(orgs.map((o) => [o._id, o.nom || '']));
   const liste = residents.map((r) => ({
-    nom: (`${r.prenom || ''} ${r.nom ? r.nom + '.' : ''}`.trim()) || '(sans nom)',
+    nom: (`${r.prenom || ''} ${initialeResident(r)}`.trim()) || '(sans nom)',   // 01/12 : le porteur ne voit que l'initiale
     organisme: orgPar.get(idsOf(r.organisation_id)[0]) || '',
     interets: clean(String(r.interets || '').replace(/\s+/g, ' '), 120),
   })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
