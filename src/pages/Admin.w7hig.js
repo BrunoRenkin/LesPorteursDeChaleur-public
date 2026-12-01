@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-12-01-c';   // 01/12 (c) : « Mail au porteur » devient « Envoyé le jj/mm » (bouton contour) quand le relevé Gmail a vu le mail partir ; 01/12 (b) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 01/12 (a) : aide de l'onglet Résidents : plafond de 5 porteurs ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-12-01-d';   // 01/12 (d) : motif de relance et lien « Relancer » déplacés de #c2 (Photo + accord) vers #c4 (Statuts), précédés des statuts de la personne (demande de Bruno) ; 01/12 (c) : « Mail au porteur » devient « Envoyé le jj/mm » (bouton contour) quand le relevé Gmail a vu le mail partir ; 01/12 (b) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 01/12 (a) : aide de l'onglet Résidents : plafond de 5 porteurs ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -195,8 +195,14 @@ function texteCellule(c, ligne) {
 }
 
 /** 18/11 (Bruno) : sur une ligne de relance, la colonne Statuts passait sur 3 lignes. Velo ne permet pas de changer la largeur d'une cellule :
- *  on retire de l'AFFICHAGE ce que #c2 montre déjà (« À relancer », « Relance n°X · date heure ») et on abrège « Pas de profil, juste un compte… ».
+ *  on retire de l'AFFICHAGE ce que le lien de relance montre déjà (en #c4 depuis le 01/12, #c2 avant) (« À relancer », « Relance n°X · date heure ») et on abrège « Pas de profil, juste un compte… ».
  *  Le filtre, la recherche et l'export gardent le texte complet (seul l'affichage change). */
+/** 01/12 : texte placé avant « Relancer » dans #c4 = statuts affichés + motif de la relance (sans doublon, ex. « Pas de profil »). */
+function prefixeRelance(d) {
+  const parts = [];
+  [statutsAffiches(d && d.statuts, d), d && d.relanceRaison].forEach((t) => { const s = String(t || '').trim(); if (s && !parts.includes(s)) parts.push(s); });
+  return parts.join(' · ');
+}
 function statutsAffiches(v, ligne) {
   const relanceEnC2 = ligne && (ligne.relance === true || ligne.relanceRouvrir === true);
   // le libellé « Pas de profil, juste un compte avec son e-mail » contient lui-même une virgule : abrégé AVANT le découpage
@@ -270,17 +276,19 @@ function remplirItem($item, d) {
     });
     c.show();
   });
-  safe('Relance (motif et lien « Relancer » en #c2, onglet Membres)', () => {
+  safe('Relance (statuts, motif et lien « Relancer » en #c4, onglet Membres)', () => {
+    // 01/12 (Bruno) : déplacé de #c2 (« Photo + accord de diffusion » depuis le 26/11) vers #c4 (Statuts) ; #c2 garde sa valeur normale.
+    // Toute la cellule reste UN seul lien Gmail (statuts et motif compris) : un clic n'importe où ouvre le brouillon ET enregistre la relance.
     // 28/10 (Bruno) : #c2 (Téléphone) reçoit, sur les lignes à relancer, le MOTIF suivi du lien « Relancer » (ou « Relance n°X · date heure »), le tout dans UN seul lien Gmail :
     // un clic sur le texte du motif ouvre donc aussi le brouillon (sinon la relance serait comptée sans brouillon). Un TEXTE de ligne se masque et s'affiche correctement (l'image #Relance, non).
     // Les comptes Wix sans fiche (d.nonValide) sont relancés aussi ; les autres lignes gardent le contenu normal des cellules.
     if (!(onglet === 'membres' && (d.relance === true || d.relanceRouvrir === true))) return;
-    const cell = $item('#c2');
-    if (!cell || typeof cell.onClick !== 'function' || typeof cell.hide !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] cellule de relance (#c2) absente du modèle de ligne'); } return; }
+    const cell = $item('#c4');
+    if (!cell || typeof cell.onClick !== 'function' || typeof cell.hide !== 'function') { if (!relanceSignale) { relanceSignale = true; console.log('[LPC][Admin] cellule de relance (#c4) absente du modèle de ligne'); } return; }
     // UN SEUL clic : le lien Gmail (brouillon joint à la ligne par le serveur) est déjà dans la cellule, le navigateur l'ouvre ; le clic sur une ligne « Relancer » enregistre en plus la relance (adminRelance).
     const url = urlGmailRelance(d.relanceMail);
     if (!url) { console.log('[LPC][Admin] relance : brouillon absent de la ligne (backend admin.web.js à jour ?)'); return; }
-    cell.html = htmlLienMail(url, d.relance === true ? 'Relancer' : d.relanceTexte, d.relanceRaison);
+    cell.html = htmlLienMail(url, d.relance === true ? 'Relancer' : d.relanceTexte, prefixeRelance(d));
     cell.onClick(() => { if (onglet === 'membres' && d.relance === true) relancer(d, cell); });
     cell.show();
   });
@@ -635,7 +643,7 @@ async function relancer(ligne, cellule) {
     }
     ligne.relance = false; ligne.relanceRouvrir = true; ligne.relanceTexte = res.texte || ('Relance n°' + res.n);
     if (totauxSite && totauxSite.aRelancer > 0) totauxSite.aRelancer -= 1;
-    try { cellule.html = htmlLienMail(urlGmailRelance(ligne.relanceMail), ligne.relanceTexte, ligne.relanceRaison); } catch (e) { console.warn('[LPC][Admin] relance : cellule non mise à jour :', e && e.message); }
+    try { cellule.html = htmlLienMail(urlGmailRelance(ligne.relanceMail), ligne.relanceTexte, prefixeRelance(ligne)); } catch (e) { console.warn('[LPC][Admin] relance : cellule non mise à jour :', e && e.message); }
     setTxt('#messageErreur', 'Relance n°' + res.n + ' enregistrée ; rien n’est envoyé par le site. Le brouillon reste accessible en cliquant sur « ' + ligne.relanceTexte + ' ».', '#1E8449');
   } catch (e) {
     console.error('[LPC][Admin] relance KO:', e);
