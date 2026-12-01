@@ -1,4 +1,4 @@
-// version du code : 2026-12-01-a
+// version du code : 2026-12-01-b   (01/12 b : journal du motif quand le secret est refusé : introuvable / longueur, jamais la valeur)
 /**
  * Fonctions HTTP publiques du site (Velo). Adresse : https://www.lesporteursdechaleur.com/_functions/<nom>
  *
@@ -15,7 +15,7 @@ import { ok, badRequest, forbidden, serverError } from 'wix-http-functions';
 import wixData from 'wix-data';
 import { getSecret } from 'wix-secrets-backend';
 
-const VERSION = '2026-12-01-a';
+const VERSION = '2026-12-01-b';
 const SECRET_ENVOIS = 'LPC_SECRET_ENVOIS';
 const COL_ENVOIS = 'Envois';
 const TYPES = ['Mail au porteur', 'Relance 1', 'Relance 2', 'Autre'];
@@ -47,9 +47,10 @@ export function get_envoisGmail() {
 export async function post_envoisGmail(request) {
   try {
     let attendu = '';
-    try { attendu = String((await getSecret(SECRET_ENVOIS)) || '').trim(); } catch (e) { attendu = ''; }
+    let motif = '';
+    try { attendu = String((await getSecret(SECRET_ENVOIS)) || '').trim(); } catch (e) { attendu = ''; motif = 'getSecret : ' + String((e && e.message) || e).slice(0, 200); }
     if (attendu.length < 32) {
-      console.error('[LPC][Envois] secret ' + SECRET_ENVOIS + ' absent ou trop court : envoi refusé');
+      console.error('[LPC][Envois] version ' + VERSION + ' : secret ' + SECRET_ENVOIS + ' refusé (' + (motif || 'longueur ' + attendu.length + ', 32 au moins') + ') : envoi refusé');
       return forbidden(reponse({ ok: false, reason: 'secret-absent' }));
     }
     if (!egal(entete(request, 'x-lpc-secret').trim(), attendu)) {
