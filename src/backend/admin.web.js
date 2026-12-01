@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-12-01-a';   // 01/12 (a) : plafond porté à 5 porteurs par résident (Bruno : des porteurs restent sans destinataire) ; 26/11 (c) : liste Membres : colonne « Photo + accord de diffusion » (« Oui / Non ») à la place du téléphone à l'écran (le téléphone reste dans l'export et la recherche) ; 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-12-01-b';   // 01/12 (b) : envois réels relevés dans Gmail (collection Envois, alimentée par backend/http-functions.js) : « Envoyé le jj/mm » sur « Mail au porteur » (/admin, /adminjumelages), relance « envoyée le » / « non envoyée », filtres « Mail au porteur à envoyer » / « envoyé » ; 01/12 (a) : plafond porté à 5 porteurs par résident (Bruno : des porteurs restent sans destinataire) ; 26/11 (c) : liste Membres : colonne « Photo + accord de diffusion » (« Oui / Non ») à la place du téléphone à l'écran (le téléphone reste dans l'export et la recherche) ; 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const PLAFOND_PORTEURS = 5;   // 26/11 (Bruno) : nombre maximum de porteurs (donc de cartes) par résident ; décision du 12/10 « 1 à 2 » portée à 3, puis à 4 le même jour ; 01/12 (Bruno) : 5
 const COL_TICKETS = 'Tickets_Admin';
@@ -110,6 +110,51 @@ const capsPorteur = (caps) => {
   return CAPS_PORTEUR.filter((k) => ls.some((l) => l.includes(k.radical)));
 };
 
+// ─── Envois réels relevés dans Gmail (01/12, demande de Bruno) ───────────────
+// La collection `Envois` est alimentée par le script Google Apps Script du compte Gmail de l'ASBL (fonction HTTP `post_envoisGmail`,
+// backend/http-functions.js) : une ligne par mail ENVOYÉ (mail au porteur, relance 1, relance 2), _id = identifiant Gmail.
+// Rapprochement par adresse e-mail du destinataire. Collection vide ou illisible : rien n'est affiché (on ne dit jamais « non envoyée » sans relevé).
+const COL_ENVOIS = 'Envois';
+const TYPE_ENVOI_PORTEUR = 'Mail au porteur';
+const TOLERANCE_ENVOI_MS = 5 * 60 * 1000;   // une relance compte comme envoyée si le mail part au plus 5 min avant l'enregistrement du clic
+const jourMois = (d) => (d ? dateHeure(d).slice(0, 5) : '');   // « 30/11 »
+async function envoisGmail() {
+  const parEmail = new Map();
+  try {
+    const items = (await wixData.query(COL_ENVOIS).descending('date').limit(LIMITE).find({ suppressAuth: true })).items;
+    items.forEach((e) => {
+      const d = e.date ? new Date(e.date) : null;
+      if (!d || isNaN(d.getTime())) return;
+      String(e.emails || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).forEach((em) => {
+        const v = parEmail.get(em) || { porteur: null, relance: null, nbRelances: 0 };
+        if (e.type === TYPE_ENVOI_PORTEUR) { if (!v.porteur || d > v.porteur) v.porteur = d; }
+        else if (/^Relance/.test(String(e.type || ''))) { v.nbRelances++; if (!v.relance || d > v.relance) v.relance = d; }
+        parEmail.set(em, v);
+      });
+    });
+    return { actif: items.length > 0, parEmail };
+  } catch (e) {
+    console.warn('[LPC][Admin] ' + COL_ENVOIS + ' illisible (collection créée ?) :', e && (e.message || e));
+    return { actif: false, parEmail };
+  }
+}
+const envoiDe = (envois, email) => (envois && email ? envois.parEmail.get(String(email).trim().toLowerCase()) : null) || null;
+/** « · envoyée le 30/11 » / « · non envoyée » après « Relance n°X · date », seulement si le relevé Gmail est actif. */
+function suffixeRelance(envois, email, relanceDate) {
+  if (!envois || !envois.actif || !relanceDate) return '';
+  const v = envoiDe(envois, email);
+  const ouvert = new Date(relanceDate).getTime();
+  return v && v.relance && v.relance.getTime() >= ouvert - TOLERANCE_ENVOI_MS ? ' · envoyée le ' + jourMois(v.relance) : ' · non envoyée';
+}
+const FILTRE_MAIL_A_ENVOYER = 'Mail au porteur à envoyer';
+const FILTRE_MAIL_ENVOYE = 'Mail au porteur envoyé';
+/** « Envoyé le jj/mm » si un mail au porteur est parti vers cette adresse après la création du jumelage, sinon ''. */
+function mailEnvoyeApres(envois, email, cree) {
+  const v = envoiDe(envois, email);
+  if (!v || !v.porteur) return '';
+  return !cree || v.porteur.getTime() >= cree.getTime() - TOLERANCE_ENVOI_MS ? 'Envoyé le ' + jourMois(v.porteur) : '';
+}
+
 async function tout(col, ...refs) {
   let q = wixData.query(col).limit(LIMITE);
   if (refs.length) q = q.include(...refs);
@@ -121,10 +166,12 @@ async function jumelagesEnCours() {
   const rows = (await wixData.query('Jumelages').hasSome('statut', ['propose', 'actif'])
     .limit(LIMITE).find({ suppressAuth: true })).items;
   const parPorteur = new Map();
+  const dernierParPorteur = new Map();   // 01/12 : date du jumelage le plus récent de chaque porteur (mail envoyé après ?)
   const parResident = new Map();
   const porteursDe = new Map();   // résident -> identifiants de SES porteurs (26/11 : jusqu'à PLAFOND_PORTEURS par résident)
   rows.forEach((j) => {
     idsOf(j.porteur).forEach((id) => parPorteur.set(id, (parPorteur.get(id) || 0) + 1));
+    idsOf(j.porteur).forEach((id) => { const c = j._createdDate ? new Date(j._createdDate) : null; if (c && (!dernierParPorteur.get(id) || c > dernierParPorteur.get(id))) dernierParPorteur.set(id, c); });
     const pid = idsOf(j.porteur)[0] || '';
     idsOf(j.resident).forEach((id) => {
       parResident.set(id, (parResident.get(id) || 0) + 1);
@@ -133,7 +180,7 @@ async function jumelagesEnCours() {
       porteursDe.set(id, l);
     });
   });
-  return { parPorteur, parResident, porteursDe };
+  return { parPorteur, parResident, porteursDe, dernierParPorteur };
 }
 
 /** Résidents ACTIFS d'un organisme : total, jumelés (au moins un jumelage en cours) et non jumelés (disponibles). */
@@ -194,7 +241,7 @@ function pseudoCompte(w, rel) {
   };
 }
 
-async function comptesWixSansFiche(membres, items, rels = new Map(), signature = SIGNATURE_PAR_DEFAUT) {
+async function comptesWixSansFiche(membres, items, rels = new Map(), signature = SIGNATURE_PAR_DEFAUT, envois = null) {
   if (!items) return [];
   try {
     return comptesSansFiche(membres, items)
@@ -204,7 +251,7 @@ async function comptesWixSansFiche(membres, items, rels = new Map(), signature =
         const pseudo = pseudoCompte(m, rels.get(m._id));
         const etatRelance = relanceEtat(pseudo, []);
         const relance = etatRelance.due;
-        const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(pseudo.relance_date) : '';
+        const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(pseudo.relance_date) + suffixeRelance(envois, pseudo.email, pseudo.relance_date) : '';   // 01/12 : + « envoyée le » / « non envoyée »
         const relanceRouvrir = !relance && etatRelance.nb >= 1 && etatRelance.incomplet;
         const relanceRaison = relance || relanceRouvrir ? motifsIncomplet(pseudo, []).join(' ; ') : '';
         const relanceMail = pseudo.email && (relance || relanceRouvrir) ? { a: pseudo.email, ...composerRelance(pseudo, [], relance ? etatRelance.nb + 1 : etatRelance.nb, signature) } : null;
@@ -298,8 +345,8 @@ function relanceEtat(m, statuts, maintenant = Date.now()) {
 }
 
 async function lignesMembres() {
-  const [membres, orgs, j] = await Promise.all([
-    tout('Membres', 'type', 'capacites', 'disponibilites'), tout('Organisations'), jumelagesEnCours(),
+  const [membres, orgs, j, envois] = await Promise.all([
+    tout('Membres', 'type', 'capacites', 'disponibilites'), tout('Organisations'), jumelagesEnCours(), envoisGmail(),
   ]);
   const nomOrg = new Map(orgs.map((o) => [o._id, o.nom || '']));
   const itemsWix = await tousMembresWix();
@@ -316,9 +363,15 @@ async function lignesMembres() {
     const etatRelance = relanceEtat(m, statuts);
     const relance = etatRelance.due;   // 28/10 : « Relancer » affiché pour les personnes à relancer aujourd'hui ; recontrôlé par le serveur au clic
     // 28/10 (Bruno) : une personne déjà relancée et toujours incomplète RESTE dans la liste « À relancer » avec le statut « Relance n°X · date heure », cliquable : le clic rouvre le brouillon de cette relance (sans la recompter)
-    const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(m.relance_date) : '';
+    const relanceTexte = etatRelance.nb >= 1 ? 'Relance n°' + etatRelance.nb + ' · ' + dateHeure(m.relance_date) + suffixeRelance(envois, m.email, m.relance_date) : '';   // 01/12 : + « envoyée le » / « non envoyée »
     const relanceRouvrir = !relance && etatRelance.nb >= 1 && etatRelance.incomplet;
     const relanceRaison = relance || relanceRouvrir ? motifsIncomplet(m, statuts).join(' ; ') : '';
+    // 01/12 : mail au porteur réellement envoyé (relevé Gmail) ; « à envoyer » = quota rempli et aucun mail depuis son dernier jumelage
+    const emailPossible = Boolean(cartes && max >= 1 && encours >= max && m.email);
+    const envoi = envoiDe(envois, m.email);
+    const dernierJum = j.dernierParPorteur.get(m._id);
+    const mailEnvoye = envoi && envoi.porteur && (!dernierJum || envoi.porteur.getTime() >= dernierJum.getTime() - TOLERANCE_ENVOI_MS) ? 'Envoyé le ' + jourMois(envoi.porteur) : '';
+    const texteMailPorteur = envoi && envoi.porteur ? 'Mail au porteur envoyé le ' + jourMois(envoi.porteur) + (mailEnvoye ? '' : ' (avant son dernier jumelage)') : '';
     // 28/10 (Bruno) : un seul clic. Le brouillon est joint à la ligne pour que la page écrive tout de suite le lien Gmail dans la cellule (le navigateur n'ouvre une fenêtre qu'au clic direct sur un lien, pas après un appel serveur).
     const relanceMail = m.email && (relance || relanceRouvrir) ? { a: m.email, ...composerRelance(m, statuts, relance ? etatRelance.nb + 1 : etatRelance.nb, signature) } : null;
     return {
@@ -328,19 +381,21 @@ async function lignesMembres() {
       telephone: m.telephone || '',
       photo: photoEtAccord(m),   // 26/11 : « Oui / Non » (photo / accord de diffusion)
       localite: m.localite || '',
-      statuts: [...statutsAvecCaps, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : [])].join(', '),   // 19/11 : « Porteur (Écrire, Lire…) »   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
+      statuts: [...statutsAvecCaps, ...(relance ? [FILTRE_RELANCE] : []), ...(relanceTexte ? [relanceTexte] : []), ...(texteMailPorteur ? [texteMailPorteur] : [])].join(', '),   // 01/12 : + « Mail au porteur envoyé le … »   // 19/11 : « Porteur (Écrire, Lire…) »   // 28/10 : « À relancer » est aussi un statut affiché (comme « E-mail non vérifié »)
       organisation: nomOrg.get(idsOf(m.organisation_id)[0]) || '',
       cartes: cartes ? `${encours} / ${max || '?'}` : '',
       ...dates(m),
       _jum: encours,
       emailNonVerifie,
-      emailPossible: Boolean(cartes && max >= 1 && encours >= max && m.email),   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
+      emailPossible,
+      mailEnvoye,   // 01/12 : « Envoyé le jj/mm » (libellé de #c9) si le mail au porteur est parti après son dernier jumelage   // 13/10 : « Mail au porteur » de la liste Membres (quota rempli) ; recontrôlé par le serveur au clic
       relance, relanceRouvrir, relanceTexte, relanceMail, relanceRaison,
-      filtres: [...statuts, ...caps.map((k) => k.filtre), cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', relance || relanceRouvrir ? FILTRE_RELANCE : ''].filter(Boolean),
+      filtres: [...statuts, ...caps.map((k) => k.filtre), cartes ? 'Écrit des cartes' : '', cartes && encours < max ? 'Non jumelés' : '', relance || relanceRouvrir ? FILTRE_RELANCE : '',
+        envois.actif && emailPossible && !mailEnvoye ? FILTRE_MAIL_A_ENVOYER : '', envois.actif && envoi && envoi.porteur ? FILTRE_MAIL_ENVOYE : ''].filter(Boolean),
     };
   });
-  const nonValides = await comptesWixSansFiche(membres, itemsWix, await relancesComptes(), signature);
-  return { lignes: [...lignes, ...nonValides], options: ['Porteur', ...FILTRES_CAPS_PORTEUR, 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
+  const nonValides = await comptesWixSansFiche(membres, itemsWix, await relancesComptes(), signature, envois);
+  return { lignes: [...lignes, ...nonValides], options: ['Porteur', ...FILTRES_CAPS_PORTEUR, 'Accueillant', 'Partenaire', 'Écrit des cartes', 'Non jumelés', ...(envois.actif ? [FILTRE_MAIL_A_ENVOYER, FILTRE_MAIL_ENVOYE] : []), FILTRE_SANS_PROFIL, FILTRE_RELANCE] };
 }
 
 async function lignesOrganismes() {
@@ -1321,11 +1376,13 @@ const nomResident = (r) => `${r.prenom || ''} ${r.nom ? r.nom + '.' : ''}`.trim(
  * null si la cible du ticket n'existe plus.
  */
 async function donneesJumelage(mode, cibleId, porteurDemande) {
-  const [membres, residents, orgs, jums] = await Promise.all([
+  const [membres, residents, orgs, jums, envois] = await Promise.all([
     tout('Membres', 'capacites'), tout('Residents'), tout('Organisations'),
     wixData.query('Jumelages').hasSome('statut', ['propose', 'actif']).limit(LIMITE).find({ suppressAuth: true }).then((r) => r.items),
+    envoisGmail(),
   ]);
   const org = new Map(orgs.map((o) => [o._id, o]));
+  const emailMembre = new Map(membres.map((m) => [m._id, m.email || '']));   // 01/12 : rapprochement avec les mails envoyés
   const nomsMembres = new Map(membres.map((m) => [m._id, nomAffiche(m)]));   // porteurs complets ou qui n'écrivent plus inclus
   const encours = new Map();                       // porteur -> nombre de jumelages en cours
   const parResident = new Map();                   // résident -> [{ jumelageId, porteurId }] (26/11 : jusqu'à PLAFOND_PORTEURS)
@@ -1333,7 +1390,7 @@ async function donneesJumelage(mode, cibleId, porteurDemande) {
     const pid = idsOf(j.porteur)[0];
     const rid = idsOf(j.resident)[0];
     if (pid) encours.set(pid, (encours.get(pid) || 0) + 1);
-    if (rid) { const l = parResident.get(rid) || []; l.push({ jumelageId: j._id, porteurId: pid || '' }); parResident.set(rid, l); }
+    if (rid) { const l = parResident.get(rid) || []; l.push({ jumelageId: j._id, porteurId: pid || '', cree: j._createdDate ? new Date(j._createdDate) : null }); parResident.set(rid, l); }
   });
 
   // Porteurs = membres qui écrivent des cartes et ont indiqué combien
@@ -1411,7 +1468,7 @@ async function donneesJumelage(mode, cibleId, porteurDemande) {
       // E-mail au porteur depuis la LIGNE (04/10) : proposé seulement si le porteur de ce jumelage a rempli son quota
       const pj = porteurs.get(j.porteurId);
       lignes.push({ ...base, type: 'jumelage', porteur: 'Jumelé avec ' + nomPorteur(j.porteurId), action: 'annuler',
-        emailPossible: !!(pj && pj.max >= 1 && pj.encours >= pj.max), jumelage: j.jumelageId });
+        emailPossible: !!(pj && pj.max >= 1 && pj.encours >= pj.max), jumelage: j.jumelageId, mailEnvoye: mailEnvoyeApres(envois, emailMembre.get(j.porteurId), j.cree) });
     });
     const dejaAvecChoisi = !!(choisi && js.some((j) => j.porteurId === choisi.id));
     if (r.actif !== false && n < PLAFOND_PORTEURS && !dejaAvecChoisi) {

@@ -1,0 +1,90 @@
+// version du code : 2026-12-01-a
+/**
+ * Fonctions HTTP publiques du site (Velo). Adresse : https://www.lesporteursdechaleur.com/_functions/<nom>
+ *
+ * envoisGmail (01/12/2026, demande de Bruno) : reçoit du script Google Apps Script du compte Gmail de l'ASBL
+ * (dossier du projet `Suivi_envois_Gmail/Code.gs`) les mails RÉELLEMENT envoyés (mail au porteur, relances)
+ * et les enregistre dans la collection `Envois` (droits Admin uniquement ; _id = identifiant Gmail, donc sans doublon).
+ *   - POST : en-tête `X-LPC-Secret` = valeur du secret Wix `LPC_SECRET_ENVOIS` (même valeur dans le script Google) ;
+ *     corps JSON { envois: [{ id, date, type, destinataires, objet }] }, 200 au plus par appel.
+ *   - GET : contrôle de l'adresse, ne renvoie que { ok, version } (aucune donnée).
+ * Données reçues : identifiant Gmail, date, type, destinataire(s), objet. Jamais le corps des mails.
+ * Lecture côté site : admin.web.js (envoisGmail, « Envoyé le jj/mm »).
+ */
+import { ok, badRequest, forbidden, serverError } from 'wix-http-functions';
+import wixData from 'wix-data';
+import { getSecret } from 'wix-secrets-backend';
+
+const VERSION = '2026-12-01-a';
+const SECRET_ENVOIS = 'LPC_SECRET_ENVOIS';
+const COL_ENVOIS = 'Envois';
+const TYPES = ['Mail au porteur', 'Relance 1', 'Relance 2', 'Autre'];
+const MAX_LOT = 200;
+const RE_EMAIL = /[^\s<>,;:"'()[\]]+@[^\s<>,;:"'()[\]]+\.[a-z]{2,}/gi;
+
+const reponse = (body) => ({ headers: { 'Content-Type': 'application/json' }, body });
+
+/** Comparaison en temps constant (longueurs égales). */
+function egal(a, b) {
+  const x = String(a || '');
+  const y = String(b || '');
+  if (!x || x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
+}
+
+function entete(request, nom) {
+  const h = (request && request.headers) || {};
+  const cle = Object.keys(h).find((k) => k.toLowerCase() === nom);
+  return cle ? String(h[cle]) : '';
+}
+
+export function get_envoisGmail() {
+  return ok(reponse({ ok: true, version: VERSION }));
+}
+
+export async function post_envoisGmail(request) {
+  try {
+    let attendu = '';
+    try { attendu = String((await getSecret(SECRET_ENVOIS)) || '').trim(); } catch (e) { attendu = ''; }
+    if (attendu.length < 32) {
+      console.error('[LPC][Envois] secret ' + SECRET_ENVOIS + ' absent ou trop court : envoi refusé');
+      return forbidden(reponse({ ok: false, reason: 'secret-absent' }));
+    }
+    if (!egal(entete(request, 'x-lpc-secret').trim(), attendu)) {
+      console.warn('[LPC][Envois] appel refusé (secret invalide)');
+      return forbidden(reponse({ ok: false, reason: 'refuse' }));
+    }
+    let corps = null;
+    try { corps = await request.body.json(); } catch (e) { corps = null; }
+    const envois = corps && Array.isArray(corps.envois) ? corps.envois : null;
+    if (!envois) return badRequest(reponse({ ok: false, reason: 'corps-invalide' }));
+    if (envois.length > MAX_LOT) return badRequest(reponse({ ok: false, reason: 'lot-trop-grand', max: MAX_LOT }));
+
+    const releve = new Date();
+    const items = [];
+    const rejetes = [];
+    envois.forEach((e) => {
+      const id = String((e && e.id) || '').trim();
+      const date = new Date(e && e.date);
+      const type = String((e && e.type) || '');
+      if (!/^[0-9a-f]{8,32}$/i.test(id) || isNaN(date.getTime()) || !TYPES.includes(type)) { rejetes.push(id.slice(0, 32)); return; }
+      const destinataires = String(e.destinataires || '').slice(0, 1000);
+      const emails = Array.from(new Set((destinataires.match(RE_EMAIL) || []).map((x) => x.toLowerCase()))).join(',');
+      items.push({ _id: id, title: type + ' · ' + id, date, type, destinataires, emails, objet: String(e.objet || '').slice(0, 300), releve });
+    });
+
+    let enregistres = 0;
+    if (items.length) {
+      const r = await wixData.bulkSave(COL_ENVOIS, items, { suppressAuth: true });
+      enregistres = (r.inserted || 0) + (r.updated || 0);
+      if (r.errors && r.errors.length) console.warn('[LPC][Envois] erreurs d\'écriture :', r.errors.length);
+    }
+    console.log('[LPC][Envois] version du code : ' + VERSION + ' ; reçus ' + envois.length + ', enregistrés ' + enregistres + ', rejetés ' + rejetes.length);
+    return ok(reponse({ ok: true, version: VERSION, recus: envois.length, enregistres, rejetes }));
+  } catch (e) {
+    console.error('[LPC][Envois] erreur :', e && (e.message || e));
+    return serverError(reponse({ ok: false, reason: 'erreur' }));
+  }
+}
