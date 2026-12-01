@@ -27,7 +27,7 @@ import wixLocation from 'wix-location';
 import wixWindowFrontend from 'wix-window-frontend';
 import { adminTotaux, adminListe, adminExport, adminOuvrirFiche, adminOuvrirOrganismeDuResident, adminOuvrirJumelageDuResident, adminOuvrirDepuisOrganisme, adminOuvrirOrganismeDepuisListeMembres, adminValiderMembreWix, adminEnvoyerLienMotDePasse, adminEmailPorteur, adminRelance } from 'backend/admin.web';
 
-const VERSION = '2026-12-01-d';   // 01/12 (d) : motif de relance et lien « Relancer » déplacés de #c2 (Photo + accord) vers #c4 (Statuts), précédés des statuts de la personne (demande de Bruno) ; 01/12 (c) : « Mail au porteur » devient « Envoyé le jj/mm » (bouton contour) quand le relevé Gmail a vu le mail partir ; 01/12 (b) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 01/12 (a) : aide de l'onglet Résidents : plafond de 5 porteurs ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
+const VERSION = '2026-12-01-e';   // 01/12 (e) : onglet Membres : numéro de ligne devant le nom (#c1) et nombre de lignes affichées dans l'en-tête #h1 « Nom (N) » ; totaux : « … résidents dans N institutions … » ; 01/12 (d) : motif de relance et lien « Relancer » déplacés de #c2 (Photo + accord) vers #c4 (Statuts), précédés des statuts de la personne (demande de Bruno) ; 01/12 (c) : « Mail au porteur » devient « Envoyé le jj/mm » (bouton contour) quand le relevé Gmail a vu le mail partir ; 01/12 (b) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 01/12 (a) : aide de l'onglet Résidents : plafond de 5 porteurs ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : onglet Membres : colonne #c2 « Photo + accord de diffusion » (« Oui / Non ») à la place de « Téléphone » (le téléphone reste dans l'export CSV et la recherche) ; 26/11 (b) : aide de l'onglet Résidents : plafond de 4 porteurs ; 26/11 (a) : aide de l'onglet Résidents : plusieurs porteurs par résident (jusqu'à 3), filtres « À compléter » et « Complets » ; 19/11 (a) : aide de l'onglet Membres : capacités des Porteurs dans la colonne Statuts et 4 filtres « Tous les porteurs … » (calculés par le serveur) ; 18/11 (b) : libellé « Pas de profil… » abrégé avant le découpage (il contient une virgule) ; (a) : colonne Statuts (#c4) raccourcie sur les lignes de relance (« À relancer » et « Relance n°X · date » déjà dans #c2 ; « Pas de profil… » abrégé) ; 28/10 28/10 (h) : motif ET lien « Relancer » dans #c2 (le lien après le motif), comptes sans fiche relancés aussi ; (g) : #c2 = motif de la relance (remplace le téléphone sur ces lignes), le lien « Relancer » est toujours en #c9 ; (f) : un seul clic, le lien Gmail est déjà dans la cellule (fenêtre séparée si Wix garde l'attribut onclick, sinon nouvel onglet), le clic enregistre la relance ; (e) : la personne relancée reste dans la liste avec « Relance n°X · date heure », cliquable (rouvre le brouillon) ;      // 28/10 (d) : relance dans une nouvelle fenêtre (lien « Ouvrir le mail ») + diagnostic du texte vide ;      // 28/10 (c) : lien texte « Relancer » en #c2 à la place de l'image #Relance (qui restait visible partout) ;      // 28/10 (b) : « À relancer » affiché dans la colonne Statuts (serveur) ;      // 28/10 : image #Relance (onglet Membres) = brouillon de relance d'une inscription incomplète ;      // 13/10 : « Mail au porteur » (#c9) sur l'onglet Membres, porteurs au quota rempli ;      // 12/10 (e) : onglet Organismes : colonne Adresse (c4 / h4) à la place de Localité ;   // 12/10 (c) : totaux du site « xx membres, yy cartes, zz résidents et ww jumelages » ; « Nombre de cartes » avec majuscule ;   // 12/10 (b) : garde sur #c10 absent ; (a) : #CompteurCartes (cartes promises) ;   // 07/10 (c) : lignes « Non validé » (comptes Wix sans fiche) et bouton « Valider » ; (b) : « Infos importantes » et « Intérêts » tronqués à 60 caractères ; (a) : bouton #btnCreerMembre -> /adminprofil?mode=creation
 const TEXTE_LIBRE = ['infosimportantes', 'interets', 'adresse'];
 const LONGUEUR_MAX_CELLULE = 60;
 const PAGE_CREATION_MEMBRE = '/adminprofil?mode=creation';   // 06/10 (b) : onglet Résidents, liens sur l'institution (fiche de l'organisme) et le porteur jumelé (/adminjumelages)
@@ -169,11 +169,13 @@ function peindre(e, c) {
 // Texte des totaux « X membres et Y jumelages » : #TotauxMembresetJumelage (ex-box155), à défaut #compteur
 const IDS_TOTAUX = ['#TotauxMembresetJumelage', '#compteur'];
 let totauxSite = null;   // 12/10 : totaux du site (adminTotaux), lus une fois par chargement de la page
-/** « 90 membres, 90 cartes, 9 résidents et 6 jumelages » (totaux du site, adminTotaux) ; séparateur de milliers : point. */
+/** « 90 membres, 90 cartes, 9 résidents dans 3 institutions et 6 jumelages » (totaux du site, adminTotaux) ; séparateur de milliers : point. */
 function texteTotaux(t) {
   const f = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const p = (n, u, m) => f(n) + ' ' + ((Number(n) || 0) > 1 ? m : u);
-  return p(t.membres, 'membre', 'membres') + ', ' + p(t.cartes, 'carte', 'cartes') + ', ' + p(t.residents, 'résident', 'résidents') + ' et ' + p(t.jumelages, 'jumelage', 'jumelages');
+  // 01/12 : « … résidents dans N institutions … » (organismes qui ont au moins un résident actif), si le serveur le renvoie
+  const inst = t.institutions == null ? '' : ' dans ' + p(t.institutions, 'institution', 'institutions');
+  return p(t.membres, 'membre', 'membres') + ', ' + p(t.cartes, 'carte', 'cartes') + ', ' + p(t.residents, 'résident', 'résidents') + inst + ' et ' + p(t.jumelages, 'jumelage', 'jumelages');
 }
 const idTotaux = () => IDS_TOTAUX.find((id) => el1(id)) || '#compteur';
 const TOUT_LE_RESTE = ['#ongletMembres', '#ongletOrganismes', '#ongletResidents', '#recherche', '#filtre',
@@ -185,6 +187,10 @@ function interfaceVisible(oui) {
 }
 
 /** Texte d'une cellule : dates AAAA-MM-JJ affichées JJ/MM/AAAA. */
+/** 01/12 (Bruno) : onglet Membres, colonne Nom (#c1) : numéro de la ligne dans la liste affichée (filtre et tri compris), « 12. ». */
+function rangAffiche(c, ligne) {
+  return onglet === 'membres' && c && c.id === 'nom' && ligne && typeof ligne.rang === 'number' ? (ligne.rang + 1) + '. ' : '';
+}
 function texteCellule(c, ligne) {
   let v = ligne[c.id] == null ? '' : String(ligne[c.id]);
   // 07/10 : texte libre tronqué à l'affichage (2 lignes maximum) ; le tri, la recherche et l'export gardent le texte complet
@@ -221,7 +227,7 @@ function remplirItem($item, d) {
     safe('cellule c' + (i + 1), () => {
       const c = cols[i];
       if (!c) { cell.text = ''; cell.hide(); return; }
-      cell.text = texteCellule(c, d);
+      cell.text = rangAffiche(c, d) + texteCellule(c, d);
       cell.show();
       if (c.lien && cell.text) {
         // Onglet Résidents : institution -> fiche de l'organisme ; porteur jumelé -> /adminjumelages (ticket créé côté serveur, clic)
@@ -230,7 +236,7 @@ function remplirItem($item, d) {
       }
       if (c.mailto && d[c.mailto]) {
         // `.link` posé par le code n'a produit aucun <a> dans le DOM (constat du 30/09) : lien écrit dans le HTML du texte.
-        cell.html = '<p class="' + CLASSE_TEXTE + '"><a href="mailto:' + esc(d[c.mailto]) + '">' + esc(texteCellule(c, d)) + '</a></p>';
+        cell.html = '<p class="' + CLASSE_TEXTE + '">' + esc(rangAffiche(c, d)) + '<a href="mailto:' + esc(d[c.mailto]) + '">' + esc(texteCellule(c, d)) + '</a></p>';   // 01/12 : numéro hors du lien
       }
     });
   }
@@ -413,7 +419,9 @@ function afficherEntetes() {
     const h = el(id); if (!h) return;
     const c = cols[i];
     if (!c) { h.hide(); return; }
-    const t = c.label + (c.id === tri.col ? (tri.sens === 1 ? ' ▲' : ' ▼') : '');
+    // 01/12 (Bruno) : onglet Membres, « Nom (N) » = nombre de lignes affichées (après filtre et recherche)
+    const nb = onglet === 'membres' && i === 0 ? ' (' + String(lignesCourantes.length).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ')' : '';
+    const t = c.label + nb + (c.id === tri.col ? (tri.sens === 1 ? ' ▲' : ' ▼') : '');
     // Bouton : `label` ; élément texte : `text`. On pose les deux, l'inutile est sans effet.
     safe('libellé ' + id, () => { h.label = t; });
     safe('texte ' + id, () => { h.text = t; });

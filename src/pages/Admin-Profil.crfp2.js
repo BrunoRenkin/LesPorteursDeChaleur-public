@@ -1,6 +1,6 @@
 // Code de PAGE « Adminprofil » (/adminprofil) : un administrateur modifie la fiche d'un MEMBRE.
 // Mode « admin » du formulaire générique : la page contient la SECTION GLOBALE de F1 (mêmes ID).
-// version du code : 2026-12-01-a   (01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
+// version du code : 2026-12-01-b   (01/12 b : totaux « … résidents dans N institutions … » ; 01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
 //   (anciennement 2026-10-10-c   (10/10 c : création : le détail de l'erreur Wix est écrit en console)
 //   (anciennement 2026-10-10-b   (10/10 b : le lien vers /adminjumelages n'est plus sur le titre #AdmintitreJumelages mais sur #LienJumelages (visible seulement si le porteur peut jumeler))
 //   (anciennement 2026-10-10-a   (10/10 a : mode création : photo (ajout, vignette, retrait, consentement image) comme en modification, envoyée à la création ; capacités rouvertes explicitement ; tableau des jumelages : colonnes Nom / Centres d'intérêt / Établissement, police et graisse harmonisées (classe lpc-table-jumelage))
@@ -148,7 +148,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][AdminProfil] version du code : 2026-12-01-a', CREATION ? '(mode création)' : '');
+  console.log('[LPC][AdminProfil] version du code : 2026-12-01-b', CREATION ? '(mode création)' : '');
   try { cablerJumelages(); } catch (e) { console.error('[LPC][nav] jumelage KO:', e); }
   safe('inventaire', () => inventaire('AdminProfil'));
   safe('masquage erreur', hideErr);
@@ -1062,11 +1062,13 @@ function masquerErr(e) {
 }
 
 // ─── utilitaires tolérants aux ID manquants ──────────────────────────────
-/** « 90 membres, 90 cartes, 9 résidents et 6 jumelages » (totaux du site, adminTotaux) ; séparateur de milliers : point. */
+/** « 90 membres, 90 cartes, 9 résidents dans 3 institutions et 6 jumelages » (totaux du site, adminTotaux) ; séparateur de milliers : point. */
 function texteTotaux(t) {
   const f = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const p = (n, u, m) => f(n) + ' ' + ((Number(n) || 0) > 1 ? m : u);
-  return p(t.membres, 'membre', 'membres') + ', ' + p(t.cartes, 'carte', 'cartes') + ', ' + p(t.residents, 'résident', 'résidents') + ' et ' + p(t.jumelages, 'jumelage', 'jumelages');
+  // 01/12 : « … résidents dans N institutions … » (organismes qui ont au moins un résident actif), si le serveur le renvoie
+  const inst = t.institutions == null ? '' : ' dans ' + p(t.institutions, 'institution', 'institutions');
+  return p(t.membres, 'membre', 'membres') + ', ' + p(t.cartes, 'carte', 'cartes') + ', ' + p(t.residents, 'résident', 'résidents') + inst + ' et ' + p(t.jumelages, 'jumelage', 'jumelages');
 }
 let totauxSite = null;
 const IDS_TOTAUX_SITE = ['#TotauxMembresetJumelage', '#TotauxAdmin', '#TotauxMembresetJumelageAdmin'];
