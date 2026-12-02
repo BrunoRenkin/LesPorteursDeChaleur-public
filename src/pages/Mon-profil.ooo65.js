@@ -100,13 +100,14 @@ const COULEUR_QUESTION = '#B9770E';
 
 let d = {};
 let photoASupprimer = false;
+let charteAConfirmer = false;   // 02/12 : charte d'engagement non encore acceptée : à cocher avant d'enregistrer ; acceptée : case cochée et grisée
 let rgpdAConfirmer = false;   // 08/10 : compte créé par l'admin : la personne doit cocher l'accord RGPD à sa première connexion, sinon pas d'inscription
 let nbEnregistre = null;
 let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-10-26-a (boutons admin masqués pour tous ; section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-12-02-a (charte d’engagement ; boutons admin masqués pour tous ; section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -216,6 +217,10 @@ function remplir() {
     if (!c) { if (rgpdAConfirmer) console.warn('[LPC][Profil] ' + EL.consentement + ' introuvable : accord RGPD à confirmer mais case absente'); return; }
     if (rgpdAConfirmer) { try { c.checked = false; } catch (e) { /* ignoré */ } montrer(c); montrerParents(c); } else cacher(c);
     console.log('[LPC][Profil] accord RGPD', rgpdAConfirmer ? 'À CONFIRMER par la personne' : 'déjà donné');
+  });
+  safe('charte engagement', () => {
+    charteAConfirmer = p.charteDengagement !== true && Boolean(caseCharte());
+    poserCharte(p.charteDengagement === true);
   });
   safe('profil', () => {
     setVal(EL.prenom, p.prenom);
@@ -446,6 +451,29 @@ function nbResidentsAEnvoyer() {
   return nombreDe(champNbResidents().value) || undefined;
 }
 
+// ─── charte d'engagement (02/12) ─────────────────────────────────────────
+// Case #charteDengagement de la section globale ; champ CMS `Membres.charteDengagement`. ID candidats, à défaut la case dont
+// l'ID ou le libellé parle de « charte » (Wix n'enregistre pas toujours l'ID saisi).
+const CHARTE_IDS = ['#charteDengagement', '#CharteDengagement', '#charteDEngagement', '#charteEngagement', '#charteDengagement1'];
+function caseCharte() {
+  for (const id of CHARTE_IDS) { const e = optionnel(id); if (e) return e; }
+  try {
+    const t = $w('Checkbox');
+    for (let i = 0; t && i < t.length; i++) if (/charte/i.test(String(t[i].id || '') + ' ' + String(t[i].label || ''))) return t[i];
+  } catch (e) { /* type absent */ }
+  console.error('[LPC][Profil] ' + CHARTE_IDS[0] + " introuvable : charte d'engagement non gérée sur cette page");
+  return null;
+}
+/** Charte déjà acceptée (modification du compte) : case cochée et grisée. Sinon : décochée, à cocher par la personne. */
+function poserCharte(acceptee) {
+  const c = caseCharte();
+  if (!c) return;
+  try { c.checked = acceptee === true; } catch (e) { /* ignoré */ }
+  try { if (acceptee === true) c.disable(); else c.enable(); } catch (e) { /* ignoré */ }
+  try { if (typeof c.resetValidityIndication === 'function') c.resetValidityIndication(); } catch (e) { /* ignoré */ }
+  console.log('[LPC][Profil] charte d\'engagement : ' + (acceptee === true ? 'déjà acceptée, case grisée' : 'À ACCEPTER') + ' | case #' + c.id);
+}
+
 // ─── enregistrement ──────────────────────────────────────────────────────
 async function sauver() {
   hideErr();
@@ -454,6 +482,7 @@ async function sauver() {
   if (!(valeur(EL.capacites) || []).length) manque.push('nous communiquer au moins une réponse à "Comment aimeriez-vous porter de la chaleur ?"');
   if (!(valeur(EL.disponibilites) || []).length) manque.push('nous faire part de votre disponibilité');
   if (rgpdAConfirmer && !coche(EL.consentement)) manque.push("accepter que vos données soient traitées conformément à la politique de confidentialité (sans cet accord, votre inscription ne peut pas être enregistrée)");
+  if (charteAConfirmer && !(caseCharte() || {}).checked) manque.push("accepter la Charte d'engagement (sans cet accord, votre inscription ne peut pas être enregistrée)");
   const photoEnAttente = !!(valeur(EL.photo) && valeur(EL.photo).length);
   if (photoEnAttente && !coche(EL.consentementPhoto)) {
     manque.push("cocher la case de consentement à l'utilisation de votre photo, ou retirer la photo que vous venez d'ajouter");
@@ -509,6 +538,7 @@ async function sauver() {
       disponibilites: valeur(EL.disponibilites),
       consentementPhoto: coche(EL.consentementPhoto),
       consentementRgpd: rgpdAConfirmer ? true : undefined,
+      charteDengagement: charteAConfirmer ? true : undefined,
       nbResidentsMax: nbEnvoye,
       photoUrl, photoW, photoH,
       supprimerPhoto: photoASupprimer,

@@ -91,7 +91,7 @@ export const syncCurrentMemberToCollection = webMethod(Permissions.SiteMember, a
     row = existing;
     action = 'updated';
   } else {
-    row = { email, consentement_rgpd: true, abonnement_newsletter: false, actif: true };
+    row = { email, consentement_rgpd: true, charteDengagement: false, abonnement_newsletter: false, actif: true };   // 02/12 : charte acceptée dans F1 ou /mon-profil (valeur explicite : le défaut du CMS est « coché »)
     action = 'created';
   }
 

@@ -302,7 +302,7 @@ export const submitPartenaire = webMethod(Permissions.SiteMember, async (payload
   } else {
     rowId = (await wixData.insert(COL_MEMBRES, {
       email, prenom, nom, telephone, fonction,
-      consentement_rgpd: true, abonnement_newsletter: false, actif: true,
+      consentement_rgpd: true, charteDengagement: false, abonnement_newsletter: false, actif: true,   // 02/12 : pas de case charte sur ce formulaire
       organisation_id: orgId,
     }, { suppressAuth: true }))._id;
     console.log('[LPC][F3] fiche membre créée', rowId);

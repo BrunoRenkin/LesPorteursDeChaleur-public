@@ -141,6 +141,7 @@ export const getMyMembreData = webMethod(Permissions.SiteMember, async () => {
     capacites: (row.capacites || []).map((r) => r && r.capacite).filter(Boolean),
     disponibilites: (row.disponibilites || []).map((r) => r && r.disponibilite).filter(Boolean),
     consentementPhoto: row.consentement_photo === true,
+    charteDengagement: row.charteDengagement === true,   // 02/12 : vrai = case cochée et grisée
     photoUrl: row.photo || '',
     nbResidentsMax: nbResidents(row.nbResidentsMax),
     ...opts,
@@ -158,6 +159,7 @@ async function labelsToIds(col, field, values) {
 /**
  * payload = { prenom, nom, telephone, ville, commentaire,
  *             capacites: string[], disponibilites: string[], consentement: boolean,
+ *             charteDengagement: boolean,  // charte acceptée : obligatoire sauf si déjà enregistrée (02/12)
  *             photoUrl: string,           // URI Wix Media de la photo téléversée (option.)
  *             supprimerPhoto: boolean,    // retire la photo existante (ignoré si photoUrl est fourni)
  *             photoW, photoH: number,     // dimensions renvoyées par uploadFiles()
@@ -170,7 +172,7 @@ async function labelsToIds(col, field, values) {
  *    cochée sans choix dans le menu  -> valeur enregistrée conservée
  */
 export const submitMembre = webMethod(Permissions.SiteMember, async (payload = {}) => {
-  console.log('[LPC][F1] backend 2026-09-25-c');
+  console.log('[LPC][F1] backend 2026-12-02-a');
   const member = await currentMember.getMember({ fieldsets: ['FULL'] });
   if (!member) return { ok: false, reason: 'not-logged-in' };
   const email = (member.loginEmail || '').toLowerCase();
@@ -206,6 +208,9 @@ export const submitMembre = webMethod(Permissions.SiteMember, async (payload = {
   const existing = (await wixData.query(COL_MEMBRES)
     .eq('email', email).include('type').limit(1).find({ suppressAuth: true })).items[0];
 
+  // 02/12 : charte d'engagement obligatoire (une acceptation déjà enregistrée reste acquise). Rien n'est écrit sans elle.
+  if (payload.charteDengagement !== true && !(existing && existing.charteDengagement === true)) return { ok: false, reason: 'charte-requise' };
+
   // Statuts AVANT toute modification : `p` ci-dessous est le meme objet que `existing`,
   // donc `delete p.type` viderait cette liste si on la lisait apres (bug corrige le 20/09 :
   // un envoi de F2 effacait le statut Porteur).
@@ -226,6 +231,7 @@ export const submitMembre = webMethod(Permissions.SiteMember, async (payload = {
     p.localite = ville || p.localite;
     p.commentaire = commentaire;
     p.consentement_rgpd = true;
+    p.charteDengagement = true;
     p.consentement_photo = consentementPhoto;   // état du formulaire = vérité
     if (photoUrl) p.photo = photoUrl;            // nouvelle photo -> écrase ; sinon on garde
     else if (supprimerPhoto) p.photo = '';       // retrait demandé
@@ -238,7 +244,7 @@ export const submitMembre = webMethod(Permissions.SiteMember, async (payload = {
   } else {
     rowId = (await wixData.insert(COL_MEMBRES, {
       email, prenom, nom, telephone, localite: ville, commentaire,
-      consentement_rgpd: true, consentement_photo: consentementPhoto,
+      consentement_rgpd: true, charteDengagement: true, consentement_photo: consentementPhoto,
       abonnement_newsletter: false, actif: true,
       ...(photoUrl ? { photo: photoUrl } : {}),
       ...(ecrit && nbVoulu != null ? { nbResidentsMax: nbVoulu } : {}),

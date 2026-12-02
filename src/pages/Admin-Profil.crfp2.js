@@ -1,6 +1,6 @@
 // Code de PAGE « Adminprofil » (/adminprofil) : un administrateur modifie la fiche d'un MEMBRE.
 // Mode « admin » du formulaire générique : la page contient la SECTION GLOBALE de F1 (mêmes ID).
-// version du code : 2026-12-01-b   (01/12 b : totaux « … résidents dans N institutions … » ; 01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
+// version du code : 2026-12-02-a   (02/12 a : charte d'engagement affichée grisée, repliée en création ; 01/12 b : totaux « … résidents dans N institutions … » ; 01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 01/11 a : brouillon dans un nouvel onglet ; 12/10 a : totaux du site dans #TotauxMembresetJumelage en mode création ; 10/10 d : message de refus de création : e-mail ou téléphone déjà utilisé)
 //   (anciennement 2026-10-10-c   (10/10 c : création : le détail de l'erreur Wix est écrit en console)
 //   (anciennement 2026-10-10-b   (10/10 b : le lien vers /adminjumelages n'est plus sur le titre #AdmintitreJumelages mais sur #LienJumelages (visible seulement si le porteur peut jumeler))
 //   (anciennement 2026-10-10-a   (10/10 a : mode création : photo (ajout, vignette, retrait, consentement image) comme en modification, envoyée à la création ; capacités rouvertes explicitement ; tableau des jumelages : colonnes Nom / Centres d'intérêt / Établissement, police et graisse harmonisées (classe lpc-table-jumelage))
@@ -148,7 +148,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][AdminProfil] version du code : 2026-12-01-b', CREATION ? '(mode création)' : '');
+  console.log('[LPC][AdminProfil] version du code : 2026-12-02-a', CREATION ? '(mode création)' : '');
   try { cablerJumelages(); } catch (e) { console.error('[LPC][nav] jumelage KO:', e); }
   safe('inventaire', () => inventaire('AdminProfil'));
   safe('masquage erreur', hideErr);
@@ -240,7 +240,8 @@ async function initCreation() {
     console.log('[LPC][AdminProfil] création : e-mail #' + el.id + ' | enabled = ' + el.enabled + ' | readOnly = ' + el.readOnly);
     try { if (el.readOnly === true) el.readOnly = false; } catch (e) { /* ignoré */ }
   });
-  safe('consentement RGPD : donné par la personne elle-même', () => { cacher(optionnel(ID_RGPD)); });   // 08/10 : plus coché par l'admin (la personne le donne à sa première connexion)
+  safe('consentement RGPD : donné par la personne elle-même', () => { cacher(optionnel(ID_RGPD)); });
+  safe('charte : réputée acceptée, comme le RGPD', () => { cacher(caseCharte()); });   // 02/12   // 08/10 : plus coché par l'admin (la personne le donne à sa première connexion)
   try { d = (await adminCreationOptions()) || {}; } catch (e) {
     console.error('[LPC][AdminProfil] adminCreationOptions KO (backend admin.web.js non collé en 2026-10-07-a ?) :', e);
     showErr('Impossible de charger les listes (statuts, capacités). Rechargez la page ; si le problème persiste, prévenez Bruno.');
@@ -366,6 +367,7 @@ function remplir() {
   safe('bouton e-mail au porteur', boutonEmail);
   safe('bouton lien de mot de passe', boutonLienMdp);
   safe('consentement RGPD grisé', griserRgpd);
+  safe('charte grisée', griserCharte);   // 02/12 : acte de la personne, jamais modifiable ni renvoyé par l'admin
   safe('profil', () => {
     setVal(EL.prenom, p.prenom);
     setVal(EL.nom, p.nom);
@@ -776,6 +778,28 @@ function griserRgpd() {
   try { c.checked = ((d.profil || {}).consentementRgpd === true); } catch (e) { /* ignoré */ }
   try { if (typeof c.disable === 'function') c.disable(); } catch (e) { /* ignoré */ }
   try { if (c.customClassList) c.customClassList.add('lpc-desactive'); } catch (e) { /* ignoré */ }
+  try { if (typeof c.resetValidityIndication === 'function') c.resetValidityIndication(); } catch (e) { /* ignoré */ }
+}
+
+// ─── charte d'engagement (02/12) ─────────────────────────────────────────
+// Case #charteDengagement de la section globale ; champ CMS `Membres.charteDengagement`. ID candidats, à défaut la case dont
+// l'ID ou le libellé parle de « charte » (Wix n'enregistre pas toujours l'ID saisi).
+const CHARTE_IDS = ['#charteDengagement', '#CharteDengagement', '#charteDEngagement', '#charteEngagement', '#charteDengagement1'];
+function caseCharte() {
+  for (const id of CHARTE_IDS) { const e = optionnel(id); if (e) return e; }
+  try {
+    const t = $w('Checkbox');
+    for (let i = 0; t && i < t.length; i++) if (/charte/i.test(String(t[i].id || '') + ' ' + String(t[i].label || ''))) return t[i];
+  } catch (e) { /* type absent */ }
+  console.error('[LPC][AdminProfil] ' + CHARTE_IDS[0] + " introuvable : charte d'engagement non gérée sur cette page");
+  return null;
+}
+function griserCharte() {
+  const c = caseCharte();
+  if (!c) return;
+  montrer(c);
+  try { c.checked = ((d.profil || {}).charteDengagement === true); } catch (e) { /* ignoré */ }
+  try { if (typeof c.disable === 'function') c.disable(); } catch (e) { /* ignoré */ }
   try { if (typeof c.resetValidityIndication === 'function') c.resetValidityIndication(); } catch (e) { /* ignoré */ }
 }
 

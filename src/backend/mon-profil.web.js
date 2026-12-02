@@ -25,7 +25,7 @@ const updateMember = elevate(members.updateMember);   // « Manage Members »
  *   Seul changement : `nbResidentsMax` est désormais MODIFIABLE ici comme dans F1 (voir enregistrerMonProfil).
  */
 
-const VERSION = '2026-12-01-a';   // 01/12 (a) : jumelages du porteur sur /mon-profil : résident = prénom + initiale (première lettre du champ nom)
+const VERSION = '2026-12-02-a';   // 02/12 (a) : charte d'engagement (charteDengagement) lue et enregistrée ; 01/12 (a) : jumelages du porteur sur /mon-profil : résident = prénom + initiale (première lettre du champ nom)
 /** 01/12 (Bruno) : ce que voit un PORTEUR = prénom + PREMIÈRE lettre du champ nom (63 résidents sur 201 y avaient un nom de famille complet). */
 const initialeResident = (r) => { const s = String((r && r.nom) || '').replace(/[.\s]/g, ''); return s ? s.charAt(0).toUpperCase() + '.' : ''; };
 const SITE_ID = 'REDACTED-WIX-SITE-ID';
@@ -260,6 +260,7 @@ export const getMonProfil = webMethod(Permissions.SiteMember, async () => {
     disponibilites: libelles(row.disponibilites, 'disponibilite'),
     consentementPhoto: row.consentement_photo === true,
     consentementRgpd: row.consentement_rgpd === true,   // 08/10 : faux pour un compte créé par l'admin tant que la personne n'a pas confirmé
+    charteDengagement: row.charteDengagement === true,   // 02/12 : faux = à accepter avant d'enregistrer
     nbResidentsMax: nbResidents(row.nbResidentsMax),
   };
 
@@ -354,6 +355,7 @@ export const enregistrerMonProfil = webMethod(Permissions.SiteMember, async (pay
   if (fourni('commentaire')) p.commentaire = commentaire;
   if (fourni('consentementPhoto')) p.consentement_photo = payload.consentementPhoto === true;
   if (payload.consentementRgpd === true && row.consentement_rgpd !== true) p.consentement_rgpd = true;   // 08/10 : accord donné par la personne (jamais retiré ici)
+  if (payload.charteDengagement === true && row.charteDengagement !== true) p.charteDengagement = true;   // 02/12 : acceptée par la personne (jamais retirée ici)
   if (photoUrl) p.photo = photoUrl;
   else if (supprimerPhoto) p.photo = '';
   // « Écrire » décochée -> nombre effacé (option A). Mon-Organisme n'envoie pas `capacites` : intact.

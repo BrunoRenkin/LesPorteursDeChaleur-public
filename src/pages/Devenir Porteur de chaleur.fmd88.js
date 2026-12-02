@@ -67,7 +67,7 @@ const DUREE_AIDE_MS = 4000;
 const PAGE_MERCI = '/merci?f=porteur';   // page de remerciement commune F1/F2/F3
 
 $w.onReady(async () => {
-  console.log('[LPC][F1] version du code : 2026-10-24-b (ID de la section globale ; traces photo ; #btnorganisation replié ; textes du hero en mode modification)');
+  console.log('[LPC][F1] version du code : 2026-12-02-a (charte d’engagement obligatoire ; ID de la section globale ; traces photo ; #btnorganisation replié ; textes du hero en mode modification)');
   const t0 = Date.now();   // mesure des temps de chargement (19/10)
   chargement(true);   // loader FACULTATIF #loaderChargement affiché pendant la synchro et la lecture des données (19/10)
   // Masquer l'erreur AVANT tout appel reseau (sinon elle reste visible si la suite echoue)
@@ -193,6 +193,9 @@ $w.onReady(async () => {
     }
   });
 
+  // 2e - charte d'engagement (02/12) : obligatoire à l'inscription, cochée et grisée en modification du compte
+  safe('charte engagement', () => poserCharte(d.charteDengagement === true));
+
   // Pas d'indicateur « champ invalide » affiche au chargement
   safe('reset validite', () => {
     Object.values(EL).forEach((id) => {
@@ -227,6 +230,7 @@ $w.onReady(async () => {
     if (!coche(EL.consentement)) {
       manque.push('cocher la case "accepter le traitement de vos données" indispensable pour que nous puissions traiter votre inscription');
     }
+    if (d.charteDengagement !== true && !charteCochee()) manque.push(MSG_CHARTE);
     const photoEnAttente = !!(valeur(EL.photo) && valeur(EL.photo).length);
     if (photoEnAttente && !coche(EL.consentementPhoto)) {
       manque.push('cocher la case de consentement à l\'utilisation de votre photo, ou retirer la photo que vous venez d\'ajouter');
@@ -286,6 +290,7 @@ $w.onReady(async () => {
         capacites: valeur(EL.capacites),
         disponibilites: valeur(EL.disponibilites),
         consentement: coche(EL.consentement),
+        charteDengagement: charteCochee(),
         photoUrl,
         photoW,
         photoH,
@@ -301,7 +306,9 @@ $w.onReady(async () => {
         wixLocation.to(PAGE_MERCI);
       } else {
         tracer('envoi-refuse', 'error', { reponse: res && (res.reason || res.ok) });
-        showErr('L\'envoi a échoué, merci de réessayer dans un instant.');
+        showErr(res && res.reason === 'charte-requise'
+          ? 'Le formulaire n\'est hélas pas complet. Pourriez-vous ' + MSG_CHARTE + '.'
+          : 'L\'envoi a échoué, merci de réessayer dans un instant.');
         bouton.enable();
       }
     } catch (e) {
@@ -312,6 +319,31 @@ $w.onReady(async () => {
     }
   });
 });
+
+// ─── charte d'engagement (02/12) ─────────────────────────────────────────
+// Case #charteDengagement de la section globale ; champ CMS `Membres.charteDengagement`. ID candidats, à défaut la case dont
+// l'ID ou le libellé parle de « charte » (Wix n'enregistre pas toujours l'ID saisi).
+const CHARTE_IDS = ['#charteDengagement', '#CharteDengagement', '#charteDEngagement', '#charteEngagement', '#charteDengagement1'];
+function caseCharte() {
+  for (const id of CHARTE_IDS) { const e = optionnel(id); if (e) return e; }
+  try {
+    const t = $w('Checkbox');
+    for (let i = 0; t && i < t.length; i++) if (/charte/i.test(String(t[i].id || '') + ' ' + String(t[i].label || ''))) return t[i];
+  } catch (e) { /* type absent */ }
+  console.error('[LPC][F1] ' + CHARTE_IDS[0] + " introuvable : charte d'engagement non gérée sur cette page");
+  return null;
+}
+/** Charte déjà acceptée (modification du compte) : case cochée et grisée. Sinon : décochée, à cocher par la personne. */
+function poserCharte(acceptee) {
+  const c = caseCharte();
+  if (!c) return;
+  try { c.checked = acceptee === true; } catch (e) { /* ignoré */ }
+  try { if (acceptee === true) c.disable(); else c.enable(); } catch (e) { /* ignoré */ }
+  try { if (typeof c.resetValidityIndication === 'function') c.resetValidityIndication(); } catch (e) { /* ignoré */ }
+  console.log('[LPC][F1] charte d\'engagement : ' + (acceptee === true ? 'déjà acceptée, case grisée' : 'À ACCEPTER') + ' | case #' + c.id);
+}
+const MSG_CHARTE = 'cocher la case "accepter la Charte d\'engagement" indispensable pour que nous puissions traiter votre inscription';
+function charteCochee() { const c = caseCharte(); return Boolean(c && c.checked); }
 
 // ─── nombre de résidents ─────────────────────────────────────────────────
 /** « Écrire une ou plusieurs cartes » coché ? Détection sur « ecrire » : « Lecture de cartes »
