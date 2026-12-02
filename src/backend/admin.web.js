@@ -61,7 +61,7 @@ const queryMembersWix = elevate(membersV2.queryMembers);   // comptes Wix sans f
  *   - Données minimales : `infosimportantes` n'est JAMAIS renvoyé à un porteur.
  */
 
-const VERSION = '2026-12-02-a';   // 02/12 (a) : charte d'engagement (lecture sur la fiche, réputée acceptée à la création par l'admin comme le RGPD) ; date limite de réception du mail au porteur = 11 décembre 2026 ; 01/12 (e) : onglet Résidents, colonne Jumelage : porteurs en « Prénom I. », séparés par une virgule ; 01/12 (d) : mail au porteur : résident = prénom + initiale (première lettre du champ nom seulement) ; 01/12 (c) : adminTotaux renvoie aussi `institutions` (organismes existants qui ont au moins un résident actif) ; 01/12 (b) : envois réels relevés dans Gmail (collection Envois, alimentée par backend/http-functions.js) : « Envoyé le jj/mm » sur « Mail au porteur » (/admin, /adminjumelages), relance « envoyée le » / « non envoyée », filtres « Mail au porteur à envoyer » / « envoyé » ; 01/12 (a) : plafond porté à 5 porteurs par résident (Bruno : des porteurs restent sans destinataire) ; 26/11 (c) : liste Membres : colonne « Photo + accord de diffusion » (« Oui / Non ») à la place du téléphone à l'écran (le téléphone reste dans l'export et la recherche) ; 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
+const VERSION = '2026-12-02-b';   // 02/12 (b) : tous les comptes Wix sont lus, par pages de 100 (112 comptes, la liste s’arrêtait à 100) ; 02/12 (a) : charte d'engagement (lecture sur la fiche, réputée acceptée à la création par l'admin comme le RGPD) ; date limite de réception du mail au porteur = 11 décembre 2026 ; 01/12 (e) : onglet Résidents, colonne Jumelage : porteurs en « Prénom I. », séparés par une virgule ; 01/12 (d) : mail au porteur : résident = prénom + initiale (première lettre du champ nom seulement) ; 01/12 (c) : adminTotaux renvoie aussi `institutions` (organismes existants qui ont au moins un résident actif) ; 01/12 (b) : envois réels relevés dans Gmail (collection Envois, alimentée par backend/http-functions.js) : « Envoyé le jj/mm » sur « Mail au porteur » (/admin, /adminjumelages), relance « envoyée le » / « non envoyée », filtres « Mail au porteur à envoyer » / « envoyé » ; 01/12 (a) : plafond porté à 5 porteurs par résident (Bruno : des porteurs restent sans destinataire) ; 26/11 (c) : liste Membres : colonne « Photo + accord de diffusion » (« Oui / Non ») à la place du téléphone à l'écran (le téléphone reste dans l'export et la recherche) ; 26/11 (b) : plafond porté à 4 porteurs par résident (Bruno) ; 26/11 (a) : jusqu'à PLAFOND_PORTEURS porteurs par résident : /adminjumelages = une ligne par jumelage en cours + une ligne « à jumeler » tant que le plafond n'est pas atteint, « Annuler » et « Mail au porteur » ciblent UN jumelage (`jumelage`), jumelage EN LOT (adminJumelerLot), noms des porteurs joints dans les listes, filtres « À compléter » et « Complets » de l'onglet Résidents ; 19/11 (a) : liste Membres : capacités d'un Porteur (Écrire, Lire, Talent, Transport) affichées dans la colonne Statuts + 4 filtres « Tous les porteurs Lecteurs / Rédacteurs / Talent / Transport » ; 01/11 (a) : texte de l'e-mail de jumelage au porteur remplacé par le nouveau modèle de Bruno (établissement et adresse séparés, modes de remise, enveloppes, date limite) ; 29/10 (c) : phrase d'accès du courrier de relance 1 (« en vous connectant avec votre e-mail et votre mot de passe à l'adresse suivante ») ; 29/10 (b) : adresses de domaines réservés (example.com, .test…) jamais relancées ; 29/10 (a) : plus de mention « E-mail non vérifié » (statut, filtre, options) ; 28/10 (k) : relance aussi des comptes Wix SANS fiche (état dans Relances_Comptes), texte du courrier adapté au motif ; (j) : motif de la relance renvoyé par ligne (relanceRaison : « Disponibilités manquantes »…) ; (i) : courrier de relance sans parenthèses autour de l'adresse du site (adresse en clair, demande de Bruno) ; (h) : le brouillon de relance est joint à la ligne (relanceMail) : Gmail s'ouvre d'un seul clic ; adminRelance renvoie le statut (texte) ; (g) : une personne déjà relancée reste dans « À relancer » avec le statut « Relance n°X · date heure », cliquable (rouvre le brouillon) ;   // 28/10 (f) : règle « incomplet » selon le statut (Accueillants avec organisme plus relancés) ;   // 28/10 (e) : texte de relance revu par Bruno (nom du site avec son adresse, signature lue dans le secret LPC_SIGNATURE_RELANCE) ;   // 28/10 (c) : journal serveur de la taille du texte de relance ;   // 28/10 : adminRelance + filtre et statut « À relancer » (inscriptions incomplètes) ; (b) : « À relancer » aussi dans la colonne Statuts
 const CAMPAGNE = 'Noël 2026';   // valeur de Jumelages.campagne pour les jumelages créés maintenant (⚠️ à confirmer par Bruno)
 const PLAFOND_PORTEURS = 5;   // 26/11 (Bruno) : nombre maximum de porteurs (donc de cartes) par résident ; décision du 12/10 « 1 à 2 » portée à 3, puis à 4 le même jour ; 01/12 (Bruno) : 5
 const COL_TICKETS = 'Tickets_Admin';
@@ -196,22 +196,39 @@ const texteResidents = (s) => `${s.jumeles} / ${s.total}`;   // « 5 / 5 » = 5 
 // ─── construction des lignes, une fonction par onglet ────────────────────
 // Chaque ligne porte `_id`, les colonnes affichées et `filtres` (valeurs testées par le filtre).
 
-/** Comptes Wix qui n'ont PAS de fiche `Membres` (ex. code d'activation jamais saisi : members-sync n'a jamais tourné). 100 maximum par appel Wix. */
+/** Comptes Wix qui n'ont PAS de fiche `Membres` (ex. code d'activation jamais saisi : members-sync n'a jamais tourné). */
 // 29/10 (Bruno) : plus aucune mention « E-mail non vérifié » (statut, filtre, options) : les e-mails ne sont plus vérifiés ; emailNonVerifie ne sert plus qu'à choisir le bouton « Envoyer le lien ».
 const LIB_SANS_PROFIL = 'Pas de profil, juste un compte avec son e-mail';
 const FILTRE_SANS_PROFIL = 'Pas de profil';
 
-/** Comptes Wix (100 maximum, champs complets : `loginEmailVerified` en fait partie) ; null si la requête échoue. */
+const PAGE_COMPTES_WIX = 100;        // maximum accepté par Wix pour un appel
+const PAGES_COMPTES_WIX_MAX = 20;    // garde-fou : 2.000 comptes
+
+/**
+ * TOUS les comptes Wix, lus par pages de 100 (02/12 : 112 comptes, la lecture s'arrêtait à 100). Champs complets :
+ * `loginEmailVerified` en fait partie. null si la première page échoue ; si une page suivante échoue, les comptes déjà lus.
+ */
 async function tousMembresWix() {
+  const parId = new Map();
+  let total = 0;
   try {
-    const res = await queryMembersWix({ fieldsets: ['FULL'] }).limit(100).find();
-    const items = res.items || res._items || [];
-    if ((res.totalCount || res._totalCount || 0) > items.length) console.warn('[LPC][Admin] comptes Wix : liste tronquée à ' + items.length);
-    return items;
+    for (let page = 0; page < PAGES_COMPTES_WIX_MAX; page++) {
+      let requete = queryMembersWix({ fieldsets: ['FULL'] }).limit(PAGE_COMPTES_WIX);
+      if (page) requete = requete.skip(page * PAGE_COMPTES_WIX);
+      const res = await requete.find();
+      const items = res.items || res._items || [];
+      const avant = parId.size;
+      items.forEach((m) => parId.set(m._id, m));
+      total = Math.max(total, res.totalCount || res._totalCount || 0);
+      // dernière page, ou page qui n'apporte rien de nouveau
+      if (items.length < PAGE_COMPTES_WIX || parId.size === avant) break;
+    }
   } catch (e) {
-    console.warn('[LPC][Admin] comptes Wix : requête KO (queryMembers avec elevate ?) :', e && (e.message || e));
-    return null;
+    console.warn('[LPC][Admin] comptes Wix : requête KO après ' + parId.size + ' compte(s) :', e && (e.message || e));
+    if (!parId.size) return null;
   }
+  if (total > parId.size) console.warn('[LPC][Admin] comptes Wix : liste tronquée à ' + parId.size + ' sur ' + total);
+  return [...parId.values()];
 }
 
 /** Comptes Wix sans fiche Membres (même filtre pour la liste, les totaux et la relance). */
