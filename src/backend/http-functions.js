@@ -1,4 +1,4 @@
-// version du code : 2026-12-01-b   (01/12 b : journal du motif quand le secret est refusé : introuvable / longueur, jamais la valeur)
+// version du code : 2026-12-03-a   (03/12 : visitesGoogle, prototype des visites ; 01/12 b : journal du motif quand le secret est refusé : introuvable / longueur, jamais la valeur)
 /**
  * Fonctions HTTP publiques du site (Velo). Adresse : https://www.lesporteursdechaleur.com/_functions/<nom>
  *
@@ -10,12 +10,19 @@
  *   - GET : contrôle de l'adresse, ne renvoie que { ok, version } (aucune donnée).
  * Données reçues : identifiant Gmail, date, type, destinataire(s), objet. Jamais le corps des mails.
  * Lecture côté site : admin.web.js (envoisGmail, « Envoyé le jj/mm »).
+ *
+ * visitesGoogle (03/12/2026, prototype) : échange avec le script Google « Visites » (dossier du projet `Visites_Agenda/Code.gs`).
+ *   - POST : en-tête `X-LPC-Secret` = secret Wix `LPC_SECRET_VISITES` (distinct du précédent) ; corps { action: 'lire' | 'ecrire', mode, … } ;
+ *     règles et données : backend/visites.js. Sans ce secret dans Wix, tout est refusé : la fonction est sans effet tant que Bruno ne l'a pas créé.
+ *   - GET : contrôle de l'adresse, aucune donnée.
  */
 import { ok, badRequest, forbidden, serverError } from 'wix-http-functions';
 import wixData from 'wix-data';
 import { getSecret } from 'wix-secrets-backend';
+import { lirePourGoogle, ecrireDepuisGoogle, VERSION_VISITES } from 'backend/visites';
 
-const VERSION = '2026-12-01-b';
+const VERSION = '2026-12-03-a';
+const SECRET_VISITES = 'LPC_SECRET_VISITES';
 const SECRET_ENVOIS = 'LPC_SECRET_ENVOIS';
 const COL_ENVOIS = 'Envois';
 const TYPES = ['Mail au porteur', 'Relance 1', 'Relance 2', 'Autre'];
@@ -86,6 +93,41 @@ export async function post_envoisGmail(request) {
     return ok(reponse({ ok: true, version: VERSION, recus: envois.length, enregistres, rejetes }));
   } catch (e) {
     console.error('[LPC][Envois] erreur :', e && (e.message || e));
+    return serverError(reponse({ ok: false, reason: 'erreur' }));
+  }
+}
+
+export function get_visitesGoogle() {
+  return ok(reponse({ ok: true, version: VERSION, visites: VERSION_VISITES }));
+}
+
+export async function post_visitesGoogle(request) {
+  try {
+    let attendu = '';
+    try { attendu = String((await getSecret(SECRET_VISITES)) || '').trim(); } catch (e) { attendu = ''; }
+    if (attendu.length < 32) {
+      console.error('[LPC][Visites] secret ' + SECRET_VISITES + ' introuvable ou trop court (' + attendu.length + ', 32 au moins) : appel refusé');
+      return forbidden(reponse({ ok: false, reason: 'secret-absent' }));
+    }
+    if (!egal(entete(request, 'x-lpc-secret').trim(), attendu)) {
+      console.warn('[LPC][Visites] appel refusé (secret invalide)');
+      return forbidden(reponse({ ok: false, reason: 'refuse' }));
+    }
+    let corps = null;
+    try { corps = await request.body.json(); } catch (e) { corps = null; }
+    if (corps && corps.action === 'lire') {
+      const r = await lirePourGoogle(corps);
+      if (r.visites.length) console.log('[LPC][Visites] version du code : ' + VERSION_VISITES + ' ; mode ' + r.mode + ', visites transmises au script : ' + r.visites.length);
+      return ok(reponse(r));
+    }
+    if (corps && corps.action === 'ecrire') {
+      const r = await ecrireDepuisGoogle(corps);
+      if (r.visites || r.reponses) console.log('[LPC][Visites] version du code : ' + VERSION_VISITES + ' ; visites mises à jour : ' + r.visites + ', réponses nouvelles : ' + r.reponses);
+      return ok(reponse(r));
+    }
+    return badRequest(reponse({ ok: false, reason: 'corps-invalide' }));
+  } catch (e) {
+    console.error('[LPC][Visites] erreur :', e && (e.message || e));
     return serverError(reponse({ ok: false, reason: 'erreur' }));
   }
 }

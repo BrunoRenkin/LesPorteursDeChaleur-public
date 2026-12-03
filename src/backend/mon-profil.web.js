@@ -3,6 +3,7 @@ import wixData from 'wix-data';
 import { currentMember, members } from 'wix-members-backend';
 import { elevate } from 'wix-auth';
 import { notifyNewSubmission } from 'backend/triggers';
+import { visitesDuPorteur } from 'backend/visites';
 
 const updateMember = elevate(members.updateMember);   // « Manage Members »
 
@@ -25,7 +26,7 @@ const updateMember = elevate(members.updateMember);   // « Manage Members »
  *   Seul changement : `nbResidentsMax` est désormais MODIFIABLE ici comme dans F1 (voir enregistrerMonProfil).
  */
 
-const VERSION = '2026-12-02-a';   // 02/12 (a) : charte d'engagement (charteDengagement) lue et enregistrée ; 01/12 (a) : jumelages du porteur sur /mon-profil : résident = prénom + initiale (première lettre du champ nom)
+const VERSION = '2026-12-03-a';   // 03/12 (a) : visites du Porteur (prototype) ; 02/12 (a) : charte d'engagement (charteDengagement) lue et enregistrée ; 01/12 (a) : jumelages du porteur sur /mon-profil : résident = prénom + initiale (première lettre du champ nom)
 /** 01/12 (Bruno) : ce que voit un PORTEUR = prénom + PREMIÈRE lettre du champ nom (63 résidents sur 201 y avaient un nom de famille complet). */
 const initialeResident = (r) => { const s = String((r && r.nom) || '').replace(/[.\s]/g, ''); return s ? s.charAt(0).toUpperCase() + '.' : ''; };
 const SITE_ID = 'REDACTED-WIX-SITE-ID';
@@ -298,12 +299,17 @@ export const getMonProfil = webMethod(Permissions.SiteMember, async () => {
   if (statuts.labels.some((l) => norm(l) === 'porteur')) {
     try { jumelages = await jumelagesDuPorteur(row._id); } catch (e) { console.warn('[LPC][Profil] jumelages du porteur KO :', e && e.message); }
   }
+  let visites = [];   // 03/12 (prototype) : visites à venir où le Porteur est invité ; jamais bloquant
+  if (statuts.labels.some((l) => norm(l) === 'porteur')) {
+    try { visites = await visitesDuPorteur(row._id); } catch (e) { console.warn('[LPC][Profil] visites du porteur KO :', e && e.message); }
+  }
 
   return {
     existe: true,
     profil,
     organisation,
     jumelages,
+    visites,
     capaciteOptions: caps.map((r) => r.capacite).filter(Boolean),
     capaciteOptionsOrganisme,
     disponibiliteOptions: dispos.map((r) => r.disponibilite).filter(Boolean),

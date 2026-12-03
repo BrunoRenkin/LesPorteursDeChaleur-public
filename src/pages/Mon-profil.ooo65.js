@@ -107,7 +107,7 @@ let champNb;
 let minuterieAide = null;
 
 $w.onReady(async () => {
-  console.log('[LPC][Profil] version du code : 2026-12-02-a (charte d’engagement ; boutons admin masqués pour tous ; section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
+  console.log('[LPC][Profil] version du code : 2026-12-03-a (visites du porteur ; charte d’engagement ; boutons admin masqués pour tous ; section #Hero réservée aux admins ; titre #TitreMonProfil toujours visible : seule la pile #BoxNav2 est masquée ; formulaire générique, mode profil ; traces photo ; bouton organisation ; jumelages du porteur)');
   safe('masquage erreur', hideErr);
   safe('contrôle des ID', checkIds);
   safe('onglet actif', () => marquerOnglet(EL_ONGLETS.ongletProfil, EL_ONGLETS.ongletOrganisme));
@@ -231,6 +231,7 @@ function remplir() {
   });
   poserEmail(p.email).catch((e) => console.error('[LPC][Profil] e-mail (lecture seule) KO:', e));
   safe('jumelages du porteur', afficherJumelages);
+  safe('visites du porteur', afficherVisites);
   safe('options capacites', () => {
     $w(EL.capacites).options = (d.capaciteOptions || []).map((v) => ({ label: v, value: v }));
     setVal(EL.capacites, p.capacites);
@@ -609,6 +610,21 @@ function hideErr() {
 }
 
 // ─── utilitaires tolérants aux ID manquants ──────────────────────────────
+/** 03/12 (prototype) : « Mes visites ». Boîte #boxVisites contenant un texte #textVisites (facultatifs : sans eux, rien ne s'affiche).
+ *  Lecture seule : le Porteur répond dans l'invitation Google, sa réponse revient ici au passage suivant du script. */
+const REPONSES_VISITE = { invite: 'réponse attendue (dans l’invitation reçue par e-mail)', oui: 'vous avez répondu oui', non: 'vous avez répondu non', 'peut-etre': 'vous avez répondu peut-être', annulee: 'visite annulée' };
+function afficherVisites() {
+  const box = premier(['#boxVisites', '#BoxVisites']), texte = premier(['#textVisites', '#texteVisites', '#TextVisites']);
+  const liste = d.visites || [];
+  console.log('[LPC][Profil] visites reçues :', liste.length, '| box :', box ? box.id : 'absente', '| texte :', texte ? texte.id : 'absent');
+  if (!texte || !liste.length) { cacher(box || texte); return; }
+  const h = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  texte.html = '<p class="font_8"><strong>' + (liste.length > 1 ? 'Mes visites' : 'Ma visite') + '</strong></p>' + liste.map((v) =>
+    '<p class="font_8"><strong>' + h(v.quand) + '</strong><br>' + h([v.objet, v.organisme, v.adresse].filter(Boolean).join(', ')) +
+    (v.infos ? '<br>' + h(v.infos).replace(/\n/g, '<br>') : '') + '<br>' + h(REPONSES_VISITE[v.reponse] || '') + '</p>').join('');
+  if (box) { montrer(box); montrerParents(box); }
+  montrer(texte); montrerParents(texte);
+}
 /** Non-admin : la section #Hero est masquée mais son espace reste réservé ; on remonte le titre par une classe CSS (global.css, .lpc-remonte-hero). */
 function remonterTitre() {
   try { const t = premier(['#TitreMonProfil', '#titreMonprofil', '#TitreMonprofil']); if (t && t.customClassList) { t.customClassList.add('lpc-remonte-hero'); console.log('[LPC][Profil] titre remonté (classe lpc-remonte-hero)'); } else console.warn('[LPC][Profil] titre introuvable, rien remonté'); } catch (e) { console.warn('[LPC][Profil] classe lpc-remonte-hero non posée :', e && e.message); }
