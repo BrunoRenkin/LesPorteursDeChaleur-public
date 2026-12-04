@@ -86,6 +86,12 @@
       else html += this.form ? this.htmlForm() : this.htmlListe();
       this.shadowRoot.innerHTML = html;
       if (this.form) { this.majPorteurs(); this.shadowRoot.querySelector('.liste').scrollTop = haut; }
+      if (this.d && !this.signale) { this.signale = true; setTimeout(() => this.signaler(), 500); }
+    }
+    /** Une fois : dit à la page que l'élément est affiché, et à quelle taille (diagnostic lu dans les journaux). */
+    signaler() {
+      const r = this.getBoundingClientRect();
+      this.dispatchEvent(new CustomEvent('lpc-visites', { detail: { action: 'affiche', payload: { largeur: Math.round(r.width), hauteur: Math.round(r.height), haut: Math.round(r.top) } } }));
     }
     htmlListe() {
       const v = this.d.visites;

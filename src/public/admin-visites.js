@@ -7,7 +7,7 @@ import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 import { adminVisitesDonnees, adminVisiteEnregistrer, adminVisiteAnnuler } from 'backend/visites.web';
 
-const VERSION = '2026-12-03-a';
+const VERSION = '2026-12-04-a';   // 04/12 : élément réaffiché s'il est masqué, et journal de son affichage réel
 const IDS = ['#visites', '#Visites', '#lpcVisites', '#customElement1'];
 const MESSAGES = {
   'visite-introuvable': 'Cette visite n\'existe plus. Actualisez la liste.',
@@ -29,7 +29,11 @@ export function demarrerVisites($w) {
   const el = IDS.map((id) => { try { const e = $w(id); return e && typeof e.setAttribute === 'function' ? e : null; } catch (err) { return null; } }).find(Boolean);
   if (!el) { console.error('[LPC][AdminVisites] élément personnalisé introuvable (ID attendu : #visites, balise « lpc-visites »)'); return; }
 
+  console.log('[LPC][AdminVisites] élément', el.id, '| masqué :', el.hidden, '| réduit :', el.collapsed, '| visible :', el.isVisible);
+  try { if (el.expand) el.expand(); if (el.show) el.show(); } catch (e) { /* ignoré */ }
+
   let n = 0;
+  let affiche = false;
   const envoyer = (etat) => el.setAttribute('etat', JSON.stringify(Object.assign({ n: ++n }, etat)));   // n : un même message deux fois de suite doit être vu comme un changement
 
   async function charger(suite) {
@@ -40,6 +44,7 @@ export function demarrerVisites($w) {
     envoyer(Object.assign({ donnees: d }, suite));
   }
   async function agir({ action, payload } = {}) {
+    if (action === 'affiche') { affiche = true; console.log('[LPC][AdminVisites] élément affiché, taille :', JSON.stringify(payload)); return; }
     try {
       if (action === 'charger') { await charger({ message: payload && payload.manuel ? 'Liste actualisée.' : '' }); return; }
       const r = action === 'enregistrer' ? await adminVisiteEnregistrer(payload) : action === 'annuler' ? await adminVisiteAnnuler(payload) : null;
@@ -57,4 +62,7 @@ export function demarrerVisites($w) {
   }
   el.on('lpc-visites', (event) => agir(event && event.detail));
   agir({ action: 'charger' });
+  setTimeout(() => {
+    if (!affiche) console.warn('[LPC][AdminVisites] élément personnalisé sans affichage après 10 s : vérifier dans l’éditeur sa source (lpc-visites.js) et sa balise (lpc-visites)');
+  }, 10000);
 }
