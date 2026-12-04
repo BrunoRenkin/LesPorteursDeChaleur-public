@@ -9,7 +9,7 @@ import wixData from 'wix-data';
  *  un envoi qui contient une adresse e-mail est refusé en bloc. Collection « Tableau_Bord » : une seule ligne (_id = site), remplacée à chaque envoi.
  */
 
-export const VERSION_TABLEAU = '2026-12-04-a';
+export const VERSION_TABLEAU = '2026-12-04-b';
 const COL = 'Tableau_Bord';
 const ID = 'site';
 const MAX_CARACTERES = 400000;   // Wix : 500 Ko au plus par élément
@@ -54,6 +54,7 @@ export function nettoyer(d) {
       dernier_releve: date(e.dernier_releve),
       dernier_echec: e.dernier_echec && date(e.dernier_echec.date) ? { date: date(e.dernier_echec.date), message: 'La lecture des journaux a échoué.' } : null,
       tronque: e.tronque === true,
+      inscriptions_depuis: RE_JOUR.test(String(e.inscriptions_depuis)) ? e.inscriptions_depuis : '',
       versions,
       signatures_7j: liste(e.signatures_7j, 200).map((s) => ({
         niveau: s.niveau === 'ERROR' ? 'ERROR' : 'WARNING', signature: texte(s.signature, 200), pages: texte(s.pages, 300),

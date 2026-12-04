@@ -1,4 +1,4 @@
-// Élément personnalisé « lpc-tableau » : affichage du tableau de bord du site (04/12/2026). version du code : 2026-12-04-a
+// Élément personnalisé « lpc-tableau » : affichage du tableau de bord du site (04/12/2026). version du code : 2026-12-04-b (b : tuile Résidents créés, inscriptions comptées par personne)
 // SEULE source de l'affichage, utilisée à deux endroits :
 //   - page Wix /admintableaudebord (vue simple : activité d'abord, partie technique repliée). Éditeur : Ajouter > Intégrer >
 //     Élément personnalisé ; source = fichier Velo lpc-tableau.js ; balise = lpc-tableau ; ID = tableau
@@ -149,6 +149,7 @@
         ['Pages chargées', som(der, 'chargements'), som(avant, 'chargements')],
         ['Comptes créés', som(der, 'comptes_crees'), som(avant, 'comptes_crees')],
         ['Inscriptions terminées', der.reduce((a, l) => a + insc(l), 0), avant.reduce((a, l) => a + insc(l), 0)],
+        ['Résidents créés', som(der, 'residents_crees'), som(avant, 'residents_crees')],
         ...(complete ? [['Erreurs', som(der, 'erreurs'), som(avant, 'erreurs')]] : []),
       ];
       const periode = der.length ? `${jourFr(der[0].date)} au ${jourFr(der[der.length - 1].date)}` : '';
@@ -163,8 +164,8 @@
         { titre: 'Pages chargées par jour', col: 'chargements', type: 'barres', note: 'chargements du code du site, aperçu de l\'éditeur exclu' },
         { titre: 'Pages de création de compte affichées', col: 'pages_creation_compte', type: 'barres' },
         { titre: 'Comptes créés (fiche Membres créée)', col: 'comptes_crees', type: 'barres' },
-        { titre: 'Inscriptions terminées (page /merci)', col: (l) => (num(l.inscriptions_porteur) || 0) + (num(l.inscriptions_accueillant) || 0) + (num(l.inscriptions_partenaire) || 0), type: 'barres', note: 'porteur, accueillant, partenaire ; un rechargement compte deux fois' },
-        { titre: 'Résidents encodés par les institutions', col: 'residents_crees', type: 'barres' },
+        { titre: 'Inscriptions terminées', col: (l) => (num(l.inscriptions_porteur) || 0) + (num(l.inscriptions_accueillant) || 0) + (num(l.inscriptions_partenaire) || 0), type: 'barres', note: 'formulaires enregistrés, une fois par personne' + (E.inscriptions_depuis ? ' ; avant le ' + jourFr(E.inscriptions_depuis) + ' : pages de remerciement affichées' : '') },
+        { titre: 'Résidents créés', col: 'residents_crees', type: 'barres', note: 'institutions et équipe' },
       ],
       'g-sante': [
         { titre: 'Erreurs (ERROR) par jour', col: 'erreurs', type: 'barres' },
@@ -345,7 +346,7 @@
     (function histo() {
       const cols = [['date', 'Jour'], ['chargements', 'Pages'], ['pages_creation_compte', 'Création affichée'], ['comptes_crees', 'Comptes'],
         ['inscriptions_porteur', 'F1'], ['inscriptions_accueillant', 'F2'], ['inscriptions_partenaire', 'F3'], ['mises_a_jour_profil', 'Mises à jour'],
-        ['residents_crees', 'Résidents encodés'], ['erreurs', 'Erreurs'], ['avertissements', 'Avert.'], ['publications', 'Publications'],
+        ['residents_crees', 'Résidents créés'], ['erreurs', 'Erreurs'], ['avertissements', 'Avert.'], ['publications', 'Publications'],
         ['revision', 'Révision'], ['porteurs', 'Porteurs'], ['residents', 'Résidents'], ['cartes', 'Cartes'], ['institutions', 'Institutions']];
       $id('t-histo').innerHTML = '<tr>' + cols.map((c) => `<th>${c[1]}</th>`).join('') + '</tr>' +
         [...L].reverse().map((l) => '<tr>' + cols.map(([c], i) => i === 0
