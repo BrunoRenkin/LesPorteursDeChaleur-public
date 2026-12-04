@@ -101,8 +101,18 @@
   background-color: #F6DBDB !important;
 }
 [class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) [class*="lpc-ligne-neuve"] { background-color: transparent !important; }
-/* Ligne du lot sur laquelle on se trouve : cadre rouge, posé aussi sur la couche de fond de Wix, qui recouvre celui de la ligne */
-[class*="repeater__item"]:has([class*="lpc-ligne-courante"]),
+/* Espace autour du texte des lignes du lot. Haut et bas : la ligne grandit. Gauche et droite : c'est la couche de fond de Wix (en position absolue) qui
+   déborde de la ligne ; un padding horizontal décalerait les colonnes par rapport aux en-têtes et aux autres lignes. */
+[class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+[class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) > [class*="repeater__item"] {
+  left: -12px !important;
+  right: -12px !important;
+  width: auto !important;
+}
+/* Ligne du lot sur laquelle on se trouve : cadre rouge, posé sur la couche de fond de Wix (elle recouvrirait celui de la ligne) */
 [class*="repeater__item"]:has([class*="lpc-ligne-courante"]) > [class*="repeater__item"] {
   outline: 3px solid #C61010 !important;
   outline-offset: -3px !important;
