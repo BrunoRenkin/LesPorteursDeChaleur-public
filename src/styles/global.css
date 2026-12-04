@@ -89,3 +89,49 @@
 .lpc-remonte-hero {
   margin-top: -50px !important;
 }
+
+/* /adminjumelages (04/12/2026) : lignes créées par le dernier « Jumeler par lot ». Classe posée par le code (customClassList) sur les textes de la ligne.
+   Wix préfixe les classes de ce fichier (.lpc-x devient .wixui-lpc-x) : la ligne entière (élément du répéteur) est visée par des sélecteurs d'ATTRIBUT,
+   insensibles à ce préfixe. Si un navigateur ignore :has(), les cellules restent surlignées par la première règle. */
+.lpc-ligne-neuve { background-color: #FFE9A8 !important; }
+.lpc-ligne-neuve, .lpc-ligne-neuve * { color: #3B2600 !important; }
+[class*="repeater__item"]:has([class*="lpc-ligne-neuve"]),
+[class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) > [class*="repeater__item"] {
+  background-color: #FFE9A8 !important;
+}
+[class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) [class*="lpc-ligne-neuve"] { background-color: transparent !important; }
+/* Ligne du lot sur laquelle on se trouve : cadre rouge, posé aussi sur la couche de fond de Wix, qui recouvre celui de la ligne */
+[class*="repeater__item"]:has([class*="lpc-ligne-courante"]),
+[class*="repeater__item"]:has([class*="lpc-ligne-courante"]) > [class*="repeater__item"] {
+  outline: 3px solid #C61010 !important;
+  outline-offset: -3px !important;
+}
+
+/* Boutons « Précédente » / « Suivante » du lot : fixés en bas à droite de l'écran. Classes retirées quand les boutons sont masqués. */
+.lpc-nav-lot {
+  position: fixed !important;
+  bottom: 24px !important;
+  left: auto !important;
+  top: auto !important;
+  width: 150px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 10px 6px !important;
+  box-sizing: border-box !important;
+  border: 1px solid #FFFFFF !important;
+  background-color: #C61010 !important;
+  text-align: center !important;
+  cursor: pointer;
+  z-index: 1000 !important;
+}
+.lpc-nav-lot * {
+  color: #FFFFFF !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+.lpc-nav-lot-precedent { right: 182px !important; }
+.lpc-nav-lot-suivant { right: 24px !important; }
