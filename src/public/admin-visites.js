@@ -7,7 +7,7 @@ import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 import { adminVisitesDonnees, adminVisiteEnregistrer, adminVisiteAnnuler } from 'backend/visites.web';
 
-const VERSION = '2026-12-04-a';   // 04/12 : élément réaffiché s'il est masqué, et journal de son affichage réel
+const VERSION = '2026-12-04-b';   // 04/12 b : « Envoyer les invitations » sur un brouillon, confirmation plus visible ; a : élément réaffiché s'il est masqué, et journal de son affichage réel
 const IDS = ['#visites', '#Visites', '#lpcVisites', '#customElement1'];
 const MESSAGES = {
   'visite-introuvable': 'Cette visite n\'existe plus. Actualisez la liste.',
@@ -53,7 +53,7 @@ export function demarrerVisites($w) {
       if (!r.ok) { console.warn('[LPC][AdminVisites]', action, r.reason); envoyer({ erreur: MESSAGES[r.reason] || 'Une erreur est survenue, rien n\'est confirmé. Actualisez avant de réessayer.' }); return; }
       const message = action === 'annuler'
         ? (r.transmise ? 'Visite annulée. Les invités seront prévenus au prochain passage du script Google.' : 'Visite annulée.')
-        : (r.statut === 'a-envoyer' ? 'Visite enregistrée. Les invitations partiront au prochain passage du script Google.' : 'Brouillon enregistré, rien n\'est envoyé.');
+        : (r.statut === 'a-envoyer' ? 'Visite enregistrée. Les invitations partiront au prochain passage du script Google.' : 'Brouillon enregistré, aucune invitation envoyée. Pour inviter les Porteurs : « Envoyer les invitations » sur la visite.');
       await charger({ message, fermer: true });
     } catch (e) {
       console.error('[LPC][AdminVisites]', action, 'KO :', e);

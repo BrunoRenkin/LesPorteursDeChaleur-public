@@ -5,7 +5,7 @@
 (() => {
   const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sansAccents = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const STATUTS = { brouillon: 'Brouillon', 'a-envoyer': 'En attente d\'envoi', envoyee: 'Envoyée', annulee: 'Annulée' };
+  const STATUTS = { brouillon: 'Brouillon, non envoyé', 'a-envoyer': 'En attente d\'envoi', envoyee: 'Envoyée', annulee: 'Annulée' };
   const REPONSES = { 'a-inviter': 'pas encore invité', invite: 'sans réponse', oui: 'oui', non: 'non', 'peut-etre': 'peut-être' };
   const DELAI_CONFIRMATION = 6000;
 
@@ -17,7 +17,8 @@
     h3 { font-size: 17px; margin: 0 0 12px; }
     a { color: #C61010; }
     button { font: inherit; font-size: 14px; padding: 7px 16px; border-radius: 20px; border: 1px solid #C61010; background: #fff; color: #C61010; cursor: pointer; }
-    button.plein, button.confirme { background: #C61010; color: #fff; }
+    button.plein { background: #C61010; color: #fff; }
+    button.confirme { background: #2B312F; border-color: #2B312F; color: #fff; box-shadow: 0 0 0 3px #F2C94C; }
     button:disabled { opacity: .5; cursor: default; }
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2B312F; outline-offset: 2px; }
     .msg { padding: 9px 14px; border-radius: 8px; background: #EEF5EE; margin-bottom: 14px; }
@@ -111,7 +112,7 @@
         <div>${h(v.objet)}, ${h(v.organisme)}</div><div class="chiffres">${chiffres}</div>
         ${v.synchro ? `<div class="gris">${h(v.synchro)}${v.synchroQuand ? ' (' + h(v.synchroQuand) + ')' : ''}</div>` : ''}
         ${v.participants.length ? `<details><summary>Porteurs (${v.participants.length})</summary><ul>${v.participants.map((p) => `<li>${h(p.nom)} : ${h(REPONSES[p.statut] || p.statut)}</li>`).join('')}</ul></details>` : ''}
-        ${modifiable ? `<div class="actions"><button data-a="modifier" data-id="${h(v.id)}" ${this.occupe ? 'disabled' : ''}>Modifier</button><button data-a="annuler" data-id="${h(v.id)}" ${this.occupe ? 'disabled' : ''}>Annuler la visite</button></div>` : ''}</div>`;
+        ${modifiable ? `<div class="actions">${envoyee || !v.participants.length ? '' : `<button class="plein" data-a="envoyer-carte" data-id="${h(v.id)}" ${this.occupe ? 'disabled' : ''}>Envoyer les invitations</button>`}<button data-a="modifier" data-id="${h(v.id)}" ${this.occupe ? 'disabled' : ''}>Modifier</button><button data-a="annuler" data-id="${h(v.id)}" ${this.occupe ? 'disabled' : ''}>Annuler la visite</button></div>` : ''}</div>`;
     }
     htmlForm() {
       const f = this.form, deja = f.statut && f.statut !== 'brouillon', off = this.occupe ? 'disabled' : '';
@@ -175,7 +176,7 @@
       this.arme = { cle, t: Date.now() };
       const avant = b.textContent;
       b.textContent = texte; b.classList.add('confirme');
-      setTimeout(() => { if (b.isConnected) { b.textContent = avant; if (cle !== 'envoyer') b.classList.remove('confirme'); } }, DELAI_CONFIRMATION);
+      setTimeout(() => { if (b.isConnected) { b.textContent = avant; b.classList.remove('confirme'); } }, DELAI_CONFIRMATION);
       return false;
     }
     clic(e) {
@@ -188,8 +189,14 @@
       else if (a === 'fermer') { this.form = null; this.err = ''; this.rendre(); }
       else if (a === 'modifier') this.ouvrir(this.d.visites.find((v) => v.id === b.dataset.id));
       else if (a === 'annuler') { if (this.confirme(b, 'annuler' + b.dataset.id, 'Confirmer l\'annulation ?')) this.emettre('annuler', { id: b.dataset.id }); }
+      else if (a === 'envoyer-carte') {
+        const v = this.d.visites.find((x) => x.id === b.dataset.id), n = v.participants.length;
+        if (this.confirme(b, 'envoyer' + v.id, `Cliquer encore pour inviter ${n} Porteur${n > 1 ? 's' : ''}`)) {
+          this.emettre('enregistrer', { id: v.id, organisation: v.organisation, date: v.date, debut: v.debut, fin: v.fin, places: v.places, objet: v.objet, infos: v.infos, participants: v.participants.map((p) => p.id), envoyer: true });
+        }
+      }
       else if (a === 'brouillon') this.envoyerForm(false);
-      else if (a === 'envoyer') { const n = this.form.choisis.size; if (this.confirme(b, 'envoyer', `Confirmer : ${n} Porteur${n > 1 ? 's' : ''} ?`)) this.envoyerForm(true); }
+      else if (a === 'envoyer') { const n = this.form.choisis.size; if (this.confirme(b, 'envoyer', `Cliquer encore pour inviter ${n} Porteur${n > 1 ? 's' : ''}`)) this.envoyerForm(true); }
     }
     envoyerForm(envoyer) {
       const f = this.form;
