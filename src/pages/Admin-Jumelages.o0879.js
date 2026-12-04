@@ -1,5 +1,5 @@
 // Code de PAGE « Adminjumelage » (/adminjumelages) : jumelage MANUEL porteur <-> résident, par un administrateur.
-// version du code : 2026-12-04-a   (04/12 a : après « Jumeler par lot », lignes créées surlignées, défilement jusqu'à la première, navigation précédente / suivante ; 01/12 c : totaux « … résidents dans N institutions … » ; 01/12 b : « Mail au porteur » devient « Envoyé le jj/mm » (contour) quand le relevé Gmail a vu le mail partir ; 01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 26/11 c : lignes du répéteur RÉUTILISÉES d'un affichage à l'autre (seules les lignes modifiées sont redessinées), clics en rafale ignorés sur « Jumeler par lot », libellé « par lot » ; 26/11 b : « Jumeler en lot » : trace à chaque clic, confirmation aussi dans #errorText, loader #loaderJummelage pendant le traitement ; 26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
+// version du code : 2026-12-04-b   (04/12 b : défilement vers les lignes du lot réparé (_id d'item conforme à Wix : lettres, chiffres, tirets), contrôle et repli ; 04/12 a : après « Jumeler par lot », lignes créées surlignées, défilement jusqu'à la première, navigation précédente / suivante ; 01/12 c : totaux « … résidents dans N institutions … » ; 01/12 b : « Mail au porteur » devient « Envoyé le jj/mm » (contour) quand le relevé Gmail a vu le mail partir ; 01/12 a : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 b : collage Ctrl+Maj+V ; 30/11 a : « Mail au porteur » long : brouillon sans le corps + texte copié ; 26/11 c : lignes du répéteur RÉUTILISÉES d'un affichage à l'autre (seules les lignes modifiées sont redessinées), clics en rafale ignorés sur « Jumeler par lot », libellé « par lot » ; 26/11 b : « Jumeler en lot » : trace à chaque clic, confirmation aussi dans #errorText, loader #loaderJummelage pendant le traitement ; 26/11 a : jusqu'à PLAFOND_PORTEURS porteurs par résident, 4 depuis le 26/11 b du serveur, une ligne par jumelage + une ligne « à jumeler », bouton « Jumeler en lot » #btnJumelerLot ; 12/10 c : montrerParents défini ; 12/10 b : totaux du site dans #TotauxMembresetJumelage (mode tous) ; 12/10 : bouton Jumelage de la navigation fonctionne depuis la liste d'un porteur ; 07/10 : « Centres d'intérêt » et « Infos importantes » tronqués à 60 caractères à l'affichage ; 06/10 : anciennes colonnes de santé remplacées par « Infos importantes » ; ordre Centres d'intérêt, Infos importantes ;
 //   #c8 masqué ; Résident -> lien vers /adminresidents, Institution -> lien vers /adminorganisme)
 //
 // Page « Membres uniquement » : le contrôle réel est dans le backend (backend/admin.web.js -> backend/lpc-acces.js). Aucune
@@ -30,7 +30,7 @@ import wixWindowFrontend from 'wix-window-frontend';
 const TEXTE_LIBRE = ['interets', 'infosimportantes', 'adresse'];   // 07/10 : cellules de texte libre tronquées à l'affichage (2 lignes maximum)
 const LONGUEUR_MAX_CELLULE = 60;
 const coupe = (id, t) => (TEXTE_LIBRE.includes(id) && t.length > LONGUEUR_MAX_CELLULE ? t.slice(0, LONGUEUR_MAX_CELLULE - 1).trimEnd() + '…' : t);
-const VERSION = '2026-12-04-a';   // 04/12 (a) : lignes du dernier lot surlignées, défilement jusqu'à la première, navigation ; 01/12 (c) : totaux « … résidents dans N institutions … » ; 01/12 (b) : « Envoyé le jj/mm » sur « Mail au porteur » (relevé Gmail, champ mailEnvoye du serveur) ; 01/12 (a) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : seules les lignes modifiées sont redessinées (l'_id d'item dépend du contenu de la ligne), confirmation du lot ignorée si elle suit le premier clic de moins de 0,8 s (clics accumulés pendant un rendu), « Jumeler par lot » ; 26/11 (b) : « Jumeler en lot » : trace de chaque clic, confirmation visible dans #errorText, loader #loaderJummelage ; 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
+const VERSION = '2026-12-04-b';   // 04/12 (b) : _id d'item sans « ~ » (scrollTo() restait sans effet), défilement contrôlé, repli ; 04/12 (a) : lignes du dernier lot surlignées, défilement jusqu'à la première, navigation ; 01/12 (c) : totaux « … résidents dans N institutions … » ; 01/12 (b) : « Envoyé le jj/mm » sur « Mail au porteur » (relevé Gmail, champ mailEnvoye du serveur) ; 01/12 (a) : consigne de collage Ctrl+MAJ+V en gras (gras Unicode) dans le corps du brouillon ; 30/11 (b) : instruction de collage Ctrl+Maj+V (Ctrl+V perd les retours à la ligne dans Gmail, constaté par Bruno) ; 30/11 (a) : « Mail au porteur » : au-delà de LONGUEUR_MAX_URL (7.000), brouillon Gmail sans le corps (Gmail répondait 400 au-delà d'environ 8.000 caractères) et texte copié dans le presse-papiers (retenté au second clic) ; 26/11 (c) : seules les lignes modifiées sont redessinées (l'_id d'item dépend du contenu de la ligne), confirmation du lot ignorée si elle suit le premier clic de moins de 0,8 s (clics accumulés pendant un rendu), « Jumeler par lot » ; 26/11 (b) : « Jumeler en lot » : trace de chaque clic, confirmation visible dans #errorText, loader #loaderJummelage ; 26/11 (a) : plusieurs porteurs par résident (une ligne par jumelage + une ligne « à jumeler »), « Annuler » et « Mail au porteur » ciblent le jumelage de la ligne, filtres « sans porteur » / « à compléter », bouton « Jumeler en lot » ;   // 01/11 (a) : « Mail au porteur » ouvre Gmail dans un NOUVEL onglet (lien « Ouvrir le brouillon » en #c9, second clic) ;   // 12/10 (d) : colonne Adresse (ex-Localité) ;   // 12/10 (c) : montrerParents défini (publication refusée en -b : no-undef) ;   // 12/10 (b) : totaux du site en mode « tous les résidents » ;   // 12/10 : bouton « Jumelage » depuis une liste de porteur ou d'organisme = même page, tous les résidents (en place) ;   // 06/10 (c) : filtre #dropdownfiltre et colonnes triables (en-têtes #h1…#h7, ▲ / ▼)
 const NB_CELLULES = 10;
 const COULEUR_ERREUR = '#C0392B';
 const COULEUR_CONFIRMATION = '#C94001';   // 26/11 b : demande de confirmation du jumelage en lot (orange du site)
@@ -58,6 +58,8 @@ const IDS_LOT_SUIVANT = ['#lotSuivant', '#h10'];
 const CLASSE_NEUVE = 'lpc-ligne-neuve';
 const CLASSE_COURANTE = 'lpc-ligne-courante';
 const ATTENTE_MAX_LIGNE_MS = 8000;   // au plus : délai laissé à Wix pour dessiner la ligne visée avant de défiler
+const DEFILEMENT_MAX_MS = 4000;   // attente maximale de la fin d'un défilement (scrollTo)
+const HAUT_LISTE_PX = 500, BAS_LISTE_PX = 500;   // hauteurs approximatives au-dessus et au-dessous de la liste : repli du défilement seulement
 const GMAIL_COMPTE = 'lesporteursdechaleur@gmail.com';   // ⚠️ compte Gmail d'envoi à CONFIRMER par Bruno (vide = compte Google par défaut du navigateur)
 // 30/11 : Gmail répond « 400 Bad Request » à un lien trop long (mesuré le 30/11 : 8.000 caractères acceptés, 8.510 refusés ; 10 résidents = 8.510).
 // Au-delà de ce seuil, le brouillon s'ouvre SANS le corps (une ligne d'instruction à la place) et le texte est copié dans le presse-papiers.
@@ -103,7 +105,7 @@ let tous = false;   // ?tous=1 (bouton « Jumelage » de la navigation) : tous l
 let lotCable = false;
 let neuves = new Set();   // 04/12 : identifiants des jumelages créés par le DERNIER lot (lignes surlignées)
 let neuvesForcees = false;   // true = lignes du lot affichées même si le filtre les écarte (ex. « Résidents sans porteur »), jusqu'au prochain changement de filtre
-let suiteNeuves = [];   // lignes du lot dans l'ordre affiché : { jumelage, item, avant } (item, avant = _id de l'item et de celui qui le précède)
+let suiteNeuves = [];   // lignes du lot dans l'ordre affiché : { jumelage, item, avant, rang } (item, avant = _id de l'item et de celui qui le précède ; rang dans la liste affichée)
 let courante = '';   // jumelage de la ligne du lot sur laquelle on se trouve
 let lotConfirme = 0;   // horodatage du premier clic sur « Jumeler en lot » (le second clic, dans le délai, lance le jumelage)
 
@@ -322,6 +324,9 @@ function lignesVisibles() {
 // inchangée garde son dessin (avant : les ~180 lignes étaient reconstruites à chaque clic, 10 à 15 s pendant lesquelles la page ne répondait pas).
 // Une ligne dont le contenu change reçoit un `_id` neuf, donc est redessinée. `redessinerLigne` force le redessin d'UNE ligne (ex. « En cours… »
 // laissé par un échec, message temporaire).
+// 04/12 b : Wix n'admet dans un `_id` que des lettres, des chiffres et des tirets. Avec le « ~ » employé jusque-là, l'affichage et les clics marchaient,
+// mais `scrollTo()` ne trouvait pas la ligne (il la cherche par un sélecteur CSS, où « ~ » a un autre sens) et ne disait rien.
+const idWix = (s) => s.replace(/[^A-Za-z0-9-]/g, '-');
 const versionsLigne = new Map();   // clé de ligne -> compteur de redessin forcé
 let idsAffiches = new Set();
 const cleLigne = (l) => l.id + '~' + (l.jumelage || l.type || '');
@@ -347,9 +352,9 @@ function afficher() {
   let position = 0;
   const data = lignes.map((l, i) => {
     const neuve = estNeuve(l) ? ++position : 0;
-    return { ...l, rang: i, neuve, nbNeuves: total, _id: idItem(l) + (neuve ? '~n' + neuve + '-' + total : '') };
+    return { ...l, rang: i, neuve, nbNeuves: total, _id: idWix(idItem(l) + (neuve ? '-n' + neuve + '-' + total : '')) };
   });
-  suiteNeuves = data.filter((x) => x.neuve).map((x) => ({ jumelage: x.jumelage, item: x._id, avant: x.rang > 0 ? data[x.rang - 1]._id : '' }));
+  suiteNeuves = data.filter((x) => x.neuve).map((x) => ({ jumelage: x.jumelage, item: x._id, avant: x.rang > 0 ? data[x.rang - 1]._id : '', rang: x.rang }));
   if (!suiteNeuves.some((x) => x.jumelage === courante)) courante = suiteNeuves.length ? suiteNeuves[0].jumelage : '';
   const neufs = data.filter((x) => !idsAffiches.has(x._id)).length;
   idsAffiches = new Set(data.map((x) => x._id));
@@ -415,6 +420,35 @@ function peindreNavLot() {
   });
 }
 
+/** Position de la page : { y, vue, page } en pixels ; null si Wix ne la donne pas. */
+async function positionPage() {
+  try { const b = await wixWindowFrontend.getBoundingRect(); return b ? { y: b.scroll.y, vue: b.window.height, page: b.document.height } : null; } catch (e) { return null; }
+}
+
+/**
+ * Amène une ligne du lot à l'écran. On s'arrête sur la ligne PRÉCÉDENTE (ou l'en-tête) : la ligne visée est ainsi entièrement visible, avec son contexte.
+ * `scrollTo()` d'un élément ne signale pas qu'il n'a rien fait : la position est relue ensuite. Si la page n'a pas bougé alors que la ligne est loin,
+ * repli sur une position ESTIMÉE (rang de la ligne rapporté à la hauteur de la page).
+ */
+async function defilerVers(r, cible) {
+  const avant = await positionPage();
+  let attente = null, erreur = '';
+  try {
+    const entete = cible.avant ? null : optionnel('#h1');
+    if (entete) attente = entete.scrollTo();
+    else r.forItems([cible.avant || cible.item], ($item) => { attente = $item('#c1').scrollTo(); });
+    await Promise.race([attente, pause(DEFILEMENT_MAX_MS)]);
+  } catch (e) { erreur = (e && e.message) || String(e); }
+  const apres = await positionPage();
+  if (!avant || !apres) return 'position inconnue' + (erreur ? ' | ' + erreur : '');
+  const estime = Math.round(HAUT_LISTE_PX + (cible.rang / Math.max(1, idsAffiches.size)) * Math.max(0, apres.page - HAUT_LISTE_PX - BAS_LISTE_PX));
+  const immobile = Math.abs(apres.y - avant.y) < 5;
+  const bilan = 'page ' + Math.round(avant.y) + ' -> ' + Math.round(apres.y) + ', ligne estimée à ' + estime + (erreur ? ' | ' + erreur : '');
+  if (!immobile || (estime > apres.y - apres.vue / 2 && estime < apres.y + apres.vue)) return bilan;
+  try { await wixWindowFrontend.scrollTo(0, Math.max(0, Math.round(estime - apres.vue / 3))); } catch (e) { return bilan + ' | repli KO : ' + (e && e.message); }
+  return bilan + ' | REPLI sur la position estimée';
+}
+
 /** Défile jusqu'à la n-ième ligne du lot (depuis 0 ; après la dernière, la première, et inversement), une fois celle-ci dessinée par Wix. */
 let trajet = 0;
 async function allerANeuve(rang) {
@@ -437,13 +471,8 @@ async function allerANeuve(rang) {
     await pause(300);   // laisse le navigateur placer les lignes qui viennent d'être dessinées
   }
   if (moi !== trajet || !idsAffiches.has(cible.item)) return;
-  // On s'arrête sur la ligne PRÉCÉDENTE (ou l'en-tête) : la ligne visée est ainsi entièrement visible, avec son contexte au-dessus
-  safe('défilement', () => {
-    const entete = cible.avant ? null : optionnel('#h1');
-    if (entete) entete.scrollTo();
-    else r.forItems([cible.avant || cible.item], ($item) => $item('#c1').scrollTo());
-  });
-  console.log('[LPC][AdminJumelage] ligne du lot ' + (suiteNeuves.indexOf(cible) + 1) + '/' + n + ' | dessinée : ' + prete());
+  const bilan = await defilerVers(r, cible);
+  console.log('[LPC][AdminJumelage] ligne du lot ' + (((rang % n) + n) % n + 1) + '/' + n + ' | dessinée : ' + prete() + ' | ' + bilan);
 }
 
 /** Élément texte d'une ligne s'il existe VRAIMENT (un `$item` d'ID absent renvoie un objet sans méthodes). */

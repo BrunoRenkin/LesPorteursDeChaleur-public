@@ -91,13 +91,14 @@
 }
 
 /* /adminjumelages (04/12/2026) : lignes créées par le dernier « Jumeler par lot ». Classe posée par le code (customClassList) sur les textes de la ligne.
-   Wix préfixe les classes de ce fichier (.lpc-x devient .wixui-lpc-x) : la ligne entière (élément du répéteur) est visée par des sélecteurs d'ATTRIBUT,
-   insensibles à ce préfixe. Si un navigateur ignore :has(), les cellules restent surlignées par la première règle. */
-.lpc-ligne-neuve { background-color: #FFE9A8 !important; }
-.lpc-ligne-neuve, .lpc-ligne-neuve * { color: #3B2600 !important; }
+   Wix préfixe les classes de ce fichier (.lpc-x devient .wixui-lpc-x) : la ligne entière (élément du répéteur) est visée par des sélecteurs d'ATTRIBUT
+   (Wix préfixe aussi leur valeur : wixui-repeater__item, wixui-lpc-ligne-neuve, qui sont bien les classes servies). Couleurs de la charte : rouge #C61010 à 15% sur blanc,
+   texte #2B312F. Si un navigateur ignore :has(), les cellules restent surlignées par la première règle. */
+.lpc-ligne-neuve { background-color: #F6DBDB !important; }
+.lpc-ligne-neuve, .lpc-ligne-neuve * { color: #2B312F !important; }
 [class*="repeater__item"]:has([class*="lpc-ligne-neuve"]),
 [class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) > [class*="repeater__item"] {
-  background-color: #FFE9A8 !important;
+  background-color: #F6DBDB !important;
 }
 [class*="repeater__item"]:has([class*="lpc-ligne-neuve"]) [class*="lpc-ligne-neuve"] { background-color: transparent !important; }
 /* Ligne du lot sur laquelle on se trouve : cadre rouge, posé aussi sur la couche de fond de Wix, qui recouvre celui de la ligne */
