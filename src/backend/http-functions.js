@@ -1,4 +1,4 @@
-// version du code : 2026-12-03-a   (03/12 : visitesGoogle, prototype des visites ; 01/12 b : journal du motif quand le secret est refusé : introuvable / longueur, jamais la valeur)
+// version du code : 2026-12-04-a   (04/12 : tableauBord, chiffres du tableau de bord ; 03/12 : visitesGoogle, prototype des visites ; 01/12 b : journal du motif quand le secret est refusé : introuvable / longueur, jamais la valeur)
 /**
  * Fonctions HTTP publiques du site (Velo). Adresse : https://www.lesporteursdechaleur.com/_functions/<nom>
  *
@@ -15,13 +15,19 @@
  *   - POST : en-tête `X-LPC-Secret` = secret Wix `LPC_SECRET_VISITES` (distinct du précédent) ; corps { action: 'lire' | 'ecrire', mode, … } ;
  *     règles et données : backend/visites.js. Sans ce secret dans Wix, tout est refusé : la fonction est sans effet tant que Bruno ne l'a pas créé.
  *   - GET : contrôle de l'adresse, aucune donnée.
+ *
+ * tableauBord (04/12/2026) : reçoit les chiffres du tableau de bord, calculés hors du site par `.memory/logs/tableau_de_bord.mjs --envoyer`.
+ *   - POST : en-tête `X-LPC-Secret` = secret Wix `LPC_SECRET_TABLEAU` (distinct des deux autres) ; contrôles et données : backend/tableau-bord.js.
+ *   - GET : contrôle de l'adresse, aucune donnée. Lecture : page /admintableaudebord, derrière exigerAdmin().
  */
 import { ok, badRequest, forbidden, serverError } from 'wix-http-functions';
 import wixData from 'wix-data';
 import { getSecret } from 'wix-secrets-backend';
 import { lirePourGoogle, ecrireDepuisGoogle, VERSION_VISITES } from 'backend/visites';
+import { enregistrerTableau, VERSION_TABLEAU } from 'backend/tableau-bord';
 
-const VERSION = '2026-12-03-a';
+const VERSION = '2026-12-04-a';
+const SECRET_TABLEAU = 'LPC_SECRET_TABLEAU';
 const SECRET_VISITES = 'LPC_SECRET_VISITES';
 const SECRET_ENVOIS = 'LPC_SECRET_ENVOIS';
 const COL_ENVOIS = 'Envois';
@@ -128,6 +134,34 @@ export async function post_visitesGoogle(request) {
     return badRequest(reponse({ ok: false, reason: 'corps-invalide' }));
   } catch (e) {
     console.error('[LPC][Visites] erreur :', e && (e.message || e));
+    return serverError(reponse({ ok: false, reason: 'erreur' }));
+  }
+}
+
+export function get_tableauBord() {
+  return ok(reponse({ ok: true, version: VERSION, tableau: VERSION_TABLEAU }));
+}
+
+export async function post_tableauBord(request) {
+  try {
+    let attendu = '';
+    try { attendu = String((await getSecret(SECRET_TABLEAU)) || '').trim(); } catch (e) { attendu = ''; }
+    if (attendu.length < 32) {
+      console.error('[LPC][Tableau] secret ' + SECRET_TABLEAU + ' introuvable ou trop court (' + attendu.length + ', 32 au moins) : appel refusé');
+      return forbidden(reponse({ ok: false, reason: 'secret-absent' }));
+    }
+    if (!egal(entete(request, 'x-lpc-secret').trim(), attendu)) {
+      console.warn('[LPC][Tableau] appel refusé (secret invalide)');
+      return forbidden(reponse({ ok: false, reason: 'refuse' }));
+    }
+    let corps = null;
+    try { corps = await request.body.json(); } catch (e) { corps = null; }
+    const r = await enregistrerTableau(corps);
+    if (!r.ok) { console.warn('[LPC][Tableau] envoi refusé :', r.reason); return badRequest(reponse(r)); }
+    console.log('[LPC][Tableau] version du code : ' + VERSION_TABLEAU + ' ; jours reçus : ' + r.jours + ', caractères : ' + r.caracteres);
+    return ok(reponse(r));
+  } catch (e) {
+    console.error('[LPC][Tableau] erreur :', e && (e.message || e));
     return serverError(reponse({ ok: false, reason: 'erreur' }));
   }
 }
