@@ -6,8 +6,9 @@
 import { authentication } from 'wix-members-frontend';
 import wixLocation from 'wix-location';
 import { adminVisitesDonnees, adminVisiteEnregistrer, adminVisiteAnnuler } from 'backend/visites.web';
+import { cablerNavigationAdmin } from 'public/admin-nav';
 
-const VERSION = '2026-12-04-b';   // 04/12 b : « Envoyer les invitations » sur un brouillon, confirmation plus visible ; a : élément réaffiché s'il est masqué, et journal de son affichage réel
+const VERSION = '2026-12-06-a';   // 06/12 a : section Navigation câblée (module commun public/admin-nav.js), titres de fiche « TitreLink… » masqués ; 04/12 b : « Envoyer les invitations » sur un brouillon, confirmation plus visible ; a : élément réaffiché s'il est masqué, et journal de son affichage réel
 const IDS = ['#visites', '#Visites', '#lpcVisites', '#customElement1'];
 const MESSAGES = {
   'visite-introuvable': 'Cette visite n\'existe plus. Actualisez la liste.',
@@ -25,6 +26,7 @@ const MESSAGES = {
 
 export function demarrerVisites($w) {
   console.log('[LPC][AdminVisites] version du code :', VERSION);
+  try { cablerNavigationAdmin($w, 'visites', '[LPC][AdminVisites]'); } catch (e) { console.error('[LPC][AdminVisites] navigation KO :', e); }
   if (!authentication.loggedIn()) { wixLocation.to('/participer'); return; }
   const el = IDS.map((id) => { try { const e = $w(id); return e && typeof e.setAttribute === 'function' ? e : null; } catch (err) { return null; } }).find(Boolean);
   if (!el) { console.error('[LPC][AdminVisites] élément personnalisé introuvable (ID attendu : #visites, balise « lpc-visites »)'); return; }
